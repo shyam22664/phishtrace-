@@ -1,0 +1,189 @@
+"""Attachment orchestration: hashes, type checks and dispatch to scanners."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import PurePosixPath
+from typing import Any
+
+from . import archive_scan, html_scan, office_scan, pdf_scan
+from .config import Config
+from .filetype import detect_type
+from .models import AttachmentInfo
+from .parser import RawAttachment
+
+EXPECTED_TYPES: dict[str, set[str]] = {
+    ".pdf": {"pdf"},
+    ".doc": {"ole2"},
+    ".docx": {"docx"},
+    ".docm": {"docx", "ole2"},
+    ".xls": {"ole2"},
+    ".xlsx": {"xlsx"},
+    ".xlsm": {"xlsx", "ole2"},
+    ".ppt": {"ole2"},
+    ".pptx": {"pptx"},
+    ".pptm": {"pptx", "ole2"},
+    ".html": {"html"},
+    ".htm": {"html"},
+    ".zip": {"zip"},
+    ".rar": {"rar"},
+    ".7z": {"7z"},
+    ".gz": {"gzip"},
+    ".tar": {"unknown", "text"},
+    ".jpg": {"jpeg"},
+    ".jpeg": {"jpeg"},
+    ".png": {"png"},
+    ".gif": {"gif"},
+    ".exe": {"pe"},
+    ".dll": {"pe"},
+    ".scr": {"pe"},
+    ".lnk": {"lnk"},
+    ".iso": {"iso"},
+    ".jar": {"jar"},
+    ".js": {"script", "text"},
+    ".vbs": {"text", "script"},
+    ".txt": {"text", "html", "script"},
+    ".csv": {"text"},
+    ".rtf": {"text", "unknown"},
+}
+
+
+def safe_filename(filename: str) -> str:
+    """Return only the base name of an attachment path."""
+    return PurePosixPath((filename or "unnamed").replace("\\", "/")).name or "unnamed"
+
+
+def _suffixes(filename: str) -> list[str]:
+    """Return lower-case suffixes of a filename, e.g. ``invoice.pdf.exe``."""
+    return [suffix.lower() for suffix in PurePosixPath(safe_filename(filename)).suffixes]
+
+
+def check_double_extension(filename: str, config: Config) -> bool:
+    """Detect ``document.ext`` followed by an executable/script extension."""
+    suffixes = _suffixes(filename)
+    if len(suffixes) < 2:
+        return False
+    last = suffixes[-1]
+    earlier = suffixes[:-1]
+    return last in config.risky_extensions and any(item in config.document_extensions for item in earlier)
+
+
+def check_risky_extension(filename: str, config: Config) -> bool:
+    """Return True when the final extension is an executable or script type."""
+    suffixes = _suffixes(filename)
+    return bool(suffixes and suffixes[-1] in config.risky_extensions)
+
+
+def check_type_mismatch(filename: str, detected_type: str) -> bool:
+    """Return True when the detected type contradicts the filename extension."""
+    suffixes = _suffixes(filename)
+    if not suffixes or detected_type in {"unknown", "empty"}:
+        return False
+    expected = EXPECTED_TYPES.get(suffixes[-1])
+    if not expected:
+        return False
+    return detected_type not in expected
+
+
+def _hashes(payload: bytes) -> tuple[str, str, str]:
+    """Return SHA-256, SHA-1 and MD5 hex digests for ``payload``."""
+    return (
+        hashlib.sha256(payload).hexdigest(),
+        hashlib.sha1(payload).hexdigest(),
+        hashlib.md5(payload).hexdigest(),
+    )
+
+
+def analyse_attachment(raw: RawAttachment, config: Config) -> AttachmentInfo:
+    """Hash one attachment and run the scanner that matches its detected type."""
+    payload = raw.payload
+    sha256, sha1, md5 = _hashes(payload)
+    detected = detect_type(payload, raw.filename)
+    flags: list[str] = []
+    details: dict[str, Any] = {}
+
+    if check_double_extension(raw.filename, config):
+        flags.append("double_extension")
+    if check_risky_extension(raw.filename, config):
+        flags.append("risky_type")
+    if check_type_mismatch(raw.filename, detected):
+        flags.append("type_mismatch")
+
+    if raw.inspect:
+        if detected == "pdf":
+            pdf_details = pdf_scan.scan_pdf(payload)
+            details["pdf"] = pdf_details
+            if pdf_details["active"]:
+                flags.append("pdf_active")
+            if pdf_details["encrypted"]:
+                flags.append("encrypted")
+        elif detected in {"zip", "rar", "7z", "jar"}:
+            if detected == "jar":
+                archive_details = archive_scan.scan_zip(payload, config)
+            else:
+                archive_details = archive_scan.scan_archive(payload, config)
+            details["archive"] = archive_details
+            if archive_details.get("encrypted"):
+                flags.append("encrypted")
+        elif detected in {"docx", "xlsx", "pptx", "ole2"}:
+            details["office"] = office_scan.scan_office(payload, raw.filename)
+            if details["office"]["macros"]:
+                flags.append("macro_present")
+            if details["office"]["autoexec"]:
+                flags.append("macro_autoexec")
+        elif detected == "html":
+            details["html"] = html_scan.analyse_html(payload.decode("utf-8", errors="replace"))
+    else:
+        details["skipped"] = "attachment exceeds the inspection size limit; hashed only"
+
+    return AttachmentInfo(
+        filename=safe_filename(raw.filename),
+        declared_type=raw.declared_type,
+        detected_type=detected,
+        size=len(payload),
+        sha256=sha256,
+        sha1=sha1,
+        md5=md5,
+        flags=flags,
+        details=details,
+    )
+
+
+def extracted_urls(info: AttachmentInfo) -> list[str]:
+    """Return URLs found inside an attachment's scanner details."""
+    urls: list[str] = []
+    pdf_details = info.details.get("pdf")
+    if isinstance(pdf_details, dict):
+        urls.extend(pdf_details.get("uris", []))
+    office_details = info.details.get("office")
+    if isinstance(office_details, dict):
+        urls.extend(office_details.get("external_urls", []))
+    html_details = info.details.get("html")
+    if isinstance(html_details, dict):
+        for key in ("form_actions", "iframes", "meta_refresh"):
+            urls.extend(str(item) for item in html_details.get(key, []))
+    return list(dict.fromkeys(url for url in urls if url.lower().startswith(("http://", "https://"))))
+
+
+def analyse_attachments(raws: list[RawAttachment], config: Config) -> dict[str, Any]:
+    """Analyse every attachment and aggregate notes and embedded URLs."""
+    infos: list[AttachmentInfo] = []
+    notes: list[str] = []
+    urls: list[str] = []
+    for raw in raws:
+        info = analyse_attachment(raw, config)
+        infos.append(info)
+        urls.extend(extracted_urls(info))
+        for source in ("pdf", "office", "archive"):
+            scanner = info.details.get(source)
+            if isinstance(scanner, dict):
+                for note in scanner.get("notes", []):
+                    notes.append(f"{info.filename}: {note}")
+        if not raw.inspect:
+            notes.append(f"{info.filename}: exceeds inspection size limit; hashed only")
+    return {"attachments": infos, "notes": notes, "extracted_urls": list(dict.fromkeys(urls))}
+
+
+def encrypted_attachments(infos: list[AttachmentInfo]) -> list[AttachmentInfo]:
+    """Return attachments that are encrypted (ZIP or PDF)."""
+    return [info for info in infos if "encrypted" in info.flags]
