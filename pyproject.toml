@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phishtrace"
+version = "1.0.0"
+description = "Explainable static analysis of suspicious emails, with IOCs, MITRE ATT&CK mapping and Splunk hunt queries."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "PhishTrace Contributors" }]
+keywords = ["phishing", "soc", "email", "security", "splunk", "dfir"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Security",
+]
+dependencies = [
+  "tldextract>=5.1",
+  "beautifulsoup4>=4.12",
+  "pypdf>=4.0",
+  "oletools>=0.60",
+  "olefile>=0.46",
+  "pyyaml>=6.0",
+  "rich>=13.0",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "pyzipper>=0.3.6",
+  "ruff>=0.6",
+  "python-magic>=0.4; platform_system != 'Windows'",
+  "python-magic-bin>=0.4; platform_system == 'Windows'",
+]
+
+[project.scripts]
+phishtrace = "phishtrace.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.coverage.run]
+source = ["phishtrace"]
+
+[tool.coverage.report]
+show_missing = true

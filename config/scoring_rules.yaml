@@ -1,0 +1,309 @@
+# PhishTrace scoring configuration.
+# Every rule below appears in docs/scoring.md. Points may be negative for
+# mitigating factors. The report shows one evidence line per triggered rule.
+
+thresholds:
+  legitimate_max: 2
+  suspicious_max: 5
+
+score_display_cap: 10
+mitigation_cap: -2
+
+rules:
+  AUTH_SPF_FAIL:
+    points: 2
+    severity: high
+    mitre: [T1566.002]
+    description: SPF authentication failed for the sending domain.
+  AUTH_SPF_SOFTFAIL:
+    points: 1
+    severity: medium
+    mitre: [T1566.002]
+    description: SPF soft-failed; the sender is not authorised but the message should be accepted with suspicion.
+  AUTH_DKIM_FAIL:
+    points: 2
+    severity: medium
+    mitre: [T1566.002]
+    description: DKIM signature validation failed.
+  AUTH_DMARC_FAIL:
+    points: 2
+    severity: high
+    mitre: [T1566.002]
+    description: DMARC policy evaluation failed.
+  AUTH_MISSING:
+    points: 1
+    severity: low
+    mitre: [T1566.002]
+    description: No SPF, DKIM or DMARC results were present in the message.
+  ID_REPLYTO_MISMATCH:
+    points: 2
+    severity: high
+    mitre: [T1566.002]
+    description: Reply-To registered domain differs from the From registered domain.
+  ID_RETURNPATH_MISMATCH:
+    points: 1
+    severity: low
+    mitre: [T1566.002]
+    description: Return-Path registered domain differs from the From registered domain.
+  ID_DISPLAY_NAME_SPOOF:
+    points: 2
+    severity: high
+    mitre: [T1036]
+    description: Display name claims a known brand while the sending domain is not that brand.
+  ID_LOOKALIKE_DOMAIN:
+    points: 3
+    severity: high
+    mitre: [T1566.002, T1027]
+    description: Sender domain is a look-alike of a protected brand domain.
+  ID_MSGID_MISMATCH:
+    points: 1
+    severity: low
+    mitre: [T1566.002]
+    description: Message-ID domain differs from the From registered domain.
+  URL_TEXT_MISMATCH:
+    points: 3
+    severity: high
+    mitre: [T1566.002, T1204.001]
+    description: Link text displays one domain while the href points to another.
+  URL_IP_HOST:
+    points: 3
+    severity: high
+    mitre: [T1566.002]
+    description: URL uses a raw IP address instead of a domain name.
+  URL_USERINFO_TRICK:
+    points: 3
+    severity: high
+    mitre: [T1566.002, T1027]
+    description: URL contains userinfo (the @ trick) to hide the real destination.
+  URL_PUNYCODE:
+    points: 2
+    severity: high
+    mitre: [T1027]
+    description: URL host uses punycode or a mixed-script homograph label.
+  URL_SHORTENER:
+    points: 1
+    severity: low
+    mitre: [T1566.002]
+    description: URL uses a known link shortener.
+  URL_SUSPICIOUS_TLD:
+    points: 1
+    severity: low
+    mitre: [T1566.002]
+    description: URL uses a TLD frequently abused for phishing.
+  URL_REDIRECT_PARAM:
+    points: 1
+    severity: low
+    mitre: [T1027]
+    description: URL contains an encoded redirect parameter.
+  BODY_URGENCY:
+    points: 1
+    severity: low
+    mitre: [T1566]
+    description: Body contains urgency language.
+  BODY_CREDENTIAL_REQUEST:
+    points: 1
+    severity: medium
+    mitre: [T1598.003]
+    description: Body asks the recipient to verify credentials, log in or confirm a password.
+  BODY_PASSWORD_FOR_ATTACHMENT:
+    points: 2
+    severity: high
+    mitre: [T1566.001]
+    description: Body supplies a password and the message carries an encrypted attachment.
+  ATT_DOUBLE_EXT:
+    points: 3
+    severity: high
+    mitre: [T1036.007]
+    description: Attachment uses a document extension followed by an executable/script extension.
+  ATT_TYPE_MISMATCH:
+    points: 3
+    severity: high
+    mitre: [T1036]
+    description: Detected attachment type does not match its extension.
+  ATT_RISKY_TYPE:
+    points: 2
+    severity: high
+    mitre: [T1204.002]
+    description: Attachment is an executable, script or otherwise risky file type.
+  ATT_ENCRYPTED_ARCHIVE:
+    points: 2
+    severity: medium
+    mitre: [T1027]
+    description: Attachment is an encrypted archive that cannot be inspected.
+  ATT_PDF_ACTIVE:
+    points: 3
+    severity: high
+    mitre: [T1204.002]
+    description: PDF contains active content (JavaScript, OpenAction, Launch or embedded files).
+  ATT_PDF_URI:
+    points: 1
+    severity: low
+    mitre: [T1566.002]
+    description: PDF contains external link annotations.
+  ATT_MACRO_AUTOEXEC:
+    points: 3
+    severity: high
+    mitre: [T1059.005]
+    description: Office document contains VBA macros with an auto-exec trigger.
+  ATT_MACRO_PRESENT:
+    points: 2
+    severity: medium
+    mitre: [T1059.005]
+    description: Office document contains VBA macros.
+  ATT_HTML_CRED_FORM:
+    points: 3
+    severity: high
+    mitre: [T1598.003]
+    description: HTML content contains a password input form.
+  ATT_HTML_OBFUSCATED_JS:
+    points: 2
+    severity: medium
+    mitre: [T1027]
+    description: HTML content contains obfuscated JavaScript.
+  ENRICH_KNOWN_MALICIOUS:
+    points: 5
+    severity: high
+    mitre: [T1204.002]
+    description: VirusTotal reported the attachment hash as malicious.
+  URL_DOMAIN_DIFFERS_SENDER:
+    points: 0
+    severity: info
+    mitre: [T1566.002]
+    description: A link points to a domain different from the sender (often benign tracking).
+  MIT_DMARC_ALIGNED_PASS:
+    points: -1
+    severity: info
+    mitre: []
+    description: DMARC passed and the aligned authenticated domain matches From.
+  MIT_LIST_UNSUBSCRIBE:
+    points: -1
+    severity: info
+    mitre: []
+    description: List-Unsubscribe header is present and DMARC passed.
+  MIT_ALL_LINKS_SENDER_DOMAIN:
+    points: -1
+    severity: info
+    mitre: []
+    description: Every extracted link uses the sender's registered domain.
+
+# Protected brands used for display-name and look-alike checks.
+brands:
+  - name: examplebank
+    domains:
+      - examplebank.com
+      - examplebank.example
+      - examplebank.test
+
+shorteners:
+  - bit.ly
+  - tinyurl.com
+  - t.co
+  - goo.gl
+  - ow.ly
+  - buff.ly
+  - is.gd
+  - cutt.ly
+  - rebrand.ly
+  - shorturl.at
+
+suspicious_tlds:
+  - zip
+  - mov
+  - top
+  - xyz
+  - tk
+  - ml
+  - ga
+  - cf
+  - gq
+  - work
+  - click
+  - country
+  - stream
+  - download
+  - xin
+  - icu
+  - buzz
+  - cam
+  - rest
+  - fit
+  - monster
+  - quest
+
+# Extensions that directly lead to code execution or user interaction.
+risky_extensions:
+  - .exe
+  - .scr
+  - .com
+  - .pif
+  - .js
+  - .jse
+  - .vbs
+  - .vbe
+  - .wsf
+  - .hta
+  - .bat
+  - .cmd
+  - .ps1
+  - .lnk
+  - .iso
+  - .img
+  - .jar
+  - .msi
+  - .html
+  - .htm
+  - .one
+  - .docm
+  - .xlsm
+  - .pptm
+
+# Document-looking extensions used for double-extension detection.
+document_extensions:
+  - .pdf
+  - .doc
+  - .docx
+  - .xls
+  - .xlsx
+  - .ppt
+  - .pptx
+  - .txt
+  - .rtf
+  - .csv
+  - .jpg
+  - .jpeg
+  - .png
+  - .gif
+  - .html
+  - .htm
+  - .zip
+
+urgency_keywords:
+  - within 24 hours
+  - within 48 hours
+  - immediately
+  - urgent
+  - final warning
+  - account will be suspended
+  - account will be closed
+  - verify now
+  - action required
+  - suspended within
+  - expire
+
+credential_keywords:
+  - verify your account
+  - verify your identity
+  - confirm your password
+  - enter your password
+  - update your credentials
+  - sign in to continue
+  - login to your account
+  - log in to your account
+  - re-enter your password
+  - reset your password
+
+password_keywords:
+  - password
+  - passcode
+  - pwd
+  - passphrase

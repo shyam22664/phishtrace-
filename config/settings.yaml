@@ -1,0 +1,22 @@
+# PhishTrace runtime settings.
+
+splunk:
+  index: sysmon
+  sourcetype: "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+
+limits:
+  email_max_bytes: 26214400        # 25 MB raw email
+  attachment_inspect_max_bytes: 20971520  # 20 MB per attachment
+  max_mime_depth: 5
+  max_urls: 500
+  max_archive_entries: 1000
+  max_archive_uncompressed_bytes: 536870912  # 512 MB
+  max_archive_ratio: 1000
+
+enrichment:
+  requests_per_minute: 4
+  cache_dir: ".phishtrace_cache"
+  virustotal_url: "https://www.virustotal.com/api/v3/files"
+
+report:
+  default_output_dir: "reports"

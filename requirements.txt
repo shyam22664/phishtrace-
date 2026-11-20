@@ -1,0 +1,8 @@
+tldextract>=5.1
+beautifulsoup4>=4.12
+pypdf>=4.0
+oletools>=0.60
+olefile>=0.46
+pyyaml>=6.0
+rich>=13.0
+requests>=2.31
