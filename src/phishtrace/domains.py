@@ -11,6 +11,12 @@ import tldextract
 
 _EXTRACTOR = tldextract.TLDExtract(suffix_list_urls=())
 
+DOCUMENTATION_NETWORKS = (
+    ipaddress.ip_network("192.0.2.0/24"),
+    ipaddress.ip_network("198.51.100.0/24"),
+    ipaddress.ip_network("203.0.113.0/24"),
+)
+
 
 @lru_cache(maxsize=1024)
 def split_host(host: str) -> tuple[str, str, str]:
@@ -77,8 +83,23 @@ def is_ip(host: str) -> bool:
         return False
 
 
+def is_documentation_ip(host: str) -> bool:
+    """Return True for RFC 5737 documentation ranges used by the sample data."""
+    try:
+        address = ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        return False
+    return any(address in network for network in DOCUMENTATION_NETWORKS)
+
+
 def is_private_or_special(host: str) -> bool:
-    """Return True for private, loopback, link-local or documentation IPs."""
+    """Return True for private, loopback, link-local or otherwise unusable IPs.
+
+    Documentation ranges are treated as usable so the bundled samples can show
+    a plausible origin IP; they are still fake by design.
+    """
+    if is_documentation_ip(host):
+        return False
     try:
         address = ipaddress.ip_address(host.strip("[]"))
     except ValueError:
