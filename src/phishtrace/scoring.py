@@ -414,17 +414,8 @@ def _score_mitigations(signals: dict[str, Any], config: Config) -> list[Finding]
     return findings
 
 
-def evaluate_signals(signals: dict[str, Any], config: Config) -> dict[str, Any]:
-    """Score all signals, apply the mitigation cap and return findings plus verdict."""
-    findings: list[Finding] = []
-    findings.extend(_score_auth(signals, config))
-    findings.extend(_score_identity(signals, config))
-    findings.extend(_score_urls(signals, config))
-    findings.extend(_score_body(signals, config))
-    findings.extend(_score_attachments(signals, config))
-    findings.extend(_score_enrichment(signals, config))
-    findings.extend(_score_mitigations(signals, config))
-
+def summarise_findings(findings: list[Finding], config: Config) -> dict[str, Any]:
+    """Recompute the score and verdict from a (possibly merged) finding list."""
     positive = sum(finding.points for finding in findings if finding.points > 0)
     negative = sum(finding.points for finding in findings if finding.points < 0)
     mitigation_cap = int(config.scoring.get("mitigation_cap", -2))
@@ -435,3 +426,16 @@ def evaluate_signals(signals: dict[str, Any], config: Config) -> dict[str, Any]:
         "score": raw_score,
         "verdict": verdict_for(raw_score, config),
     }
+
+
+def evaluate_signals(signals: dict[str, Any], config: Config) -> dict[str, Any]:
+    """Score all signals, apply the mitigation cap and return findings plus verdict."""
+    findings: list[Finding] = []
+    findings.extend(_score_auth(signals, config))
+    findings.extend(_score_identity(signals, config))
+    findings.extend(_score_urls(signals, config))
+    findings.extend(_score_body(signals, config))
+    findings.extend(_score_attachments(signals, config))
+    findings.extend(_score_enrichment(signals, config))
+    findings.extend(_score_mitigations(signals, config))
+    return summarise_findings(findings, config)

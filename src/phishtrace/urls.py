@@ -195,11 +195,12 @@ def defang_email(value: str) -> str:
 def analyse_urls(text: str, html: str, sender_domain: str, config: Config) -> dict[str, Any]:
     """Extract, normalise and compare every URL in a message body."""
     extracted = extract_urls(text, html)
-    normalized = [normalize_url(url, config) for url in extracted]
+    normalized_objects = [normalize_url(url, config) for url in extracted]
+    normalized = [item.to_dict() for item in normalized_objects]
     mismatches = find_link_text_mismatches(html)
     sender_registered = registered_domain(sender_domain) if sender_domain else ""
 
-    link_domains = [item.registered for item in normalized if item.registered]
+    link_domains = [item.registered for item in normalized_objects if item.registered]
     differs = bool(sender_registered) and any(domain != sender_registered for domain in link_domains)
     all_sender = bool(sender_registered and link_domains) and all(
         domain == sender_registered for domain in link_domains
