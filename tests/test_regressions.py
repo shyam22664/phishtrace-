@@ -284,3 +284,22 @@ def test_bug4_mitigations_do_not_cancel_dangerous_attachments() -> None:
     assert res04.verdict == "legitimate", f"Trap 04 must stay legitimate, got {res04.verdict}"
 
 
+def test_bug5_rtlo_filename_spoof_detection() -> None:
+    """Bug 5: Filenames with RTLO or zero-width chars must trigger ATT_FILENAME_SPOOF (+3) and show escaped IOC."""
+    config = load_config()
+
+    # RTLO filename: invoice\u202efdp.exe
+    rtlo_filename = "invoice\u202efdp.exe"
+    payload = b"dummy content"
+    raw = _make_archive_email(rtlo_filename, payload)
+    result = analyze_email(raw, "rtlo.eml", config)
+
+    rule_ids = {f.rule_id for f in result.findings}
+    assert "ATT_FILENAME_SPOOF" in rule_ids, f"Expected ATT_FILENAME_SPOOF, got {rule_ids}"
+    assert result.verdict in {"suspicious", "phishing"}
+
+    # Assert filename IOC shows escaped form <U+202E>
+    filename_iocs = [i.value for i in result.iocs if i.type == "filename"]
+    assert any("<U+202E>" in name for name in filename_iocs), f"Expected <U+202E> in filename IOCs, got {filename_iocs}"
+
+

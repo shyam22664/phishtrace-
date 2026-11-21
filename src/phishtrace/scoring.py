@@ -228,9 +228,12 @@ def _attachment_collections(
         "archive_risky": [],
         "archive_uninspectable": [],
         "archive_bomb": [],
+        "filename_spoof": [],
     }
     for info in infos:
         name = info.filename
+        if "filename_spoof" in info.flags:
+            groups["filename_spoof"].append(name)
         if "double_extension" in info.flags:
             groups["double"].append(name)
         if "type_mismatch" in info.flags:
@@ -287,6 +290,14 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
     def names(values: list[str]) -> str:
         return ", ".join(values)
 
+    if groups["filename_spoof"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATT_FILENAME_SPOOF",
+                f"{names(groups['filename_spoof'])} uses right-to-left override or spoofing characters",
+            )
+        )
     if groups["double"]:
         findings.append(
             make_finding(

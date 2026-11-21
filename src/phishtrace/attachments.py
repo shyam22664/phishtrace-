@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -48,9 +49,39 @@ EXPECTED_TYPES: dict[str, set[str]] = {
 }
 
 
+BIDI_CONTROLS = {
+    "\u202a", "\u202b", "\u202c", "\u202d", "\u202e",
+    "\u2066", "\u2067", "\u2068", "\u2069",
+}
+ZERO_WIDTH = {
+    "\u200b", "\u200c", "\u200d", "\ufeff", "\u200e", "\u200f",
+}
+
+
+def escape_bidi_and_hidden(filename: str) -> str:
+    """Escape Unicode bidi controls and zero-width characters for safe display."""
+    result: list[str] = []
+    for c in filename:
+        if c in BIDI_CONTROLS or c in ZERO_WIDTH:
+            result.append(f"<U+{ord(c):04X}>")
+        else:
+            result.append(c)
+    return "".join(result)
+
+
+def check_filename_spoof(filename: str) -> bool:
+    """Return True if filename uses bidi controls, zero-width chars, or padding spaces before ext."""
+    if any(c in BIDI_CONTROLS or c in ZERO_WIDTH for c in filename):
+        return True
+    if re.search(r"\s{4,}\.[A-Za-z0-9]+$", filename):
+        return True
+    return False
+
+
 def safe_filename(filename: str) -> str:
-    """Return only the base name of an attachment path."""
-    return PurePosixPath((filename or "unnamed").replace("\\", "/")).name or "unnamed"
+    """Return only the base name of an attachment path with hidden/bidi characters escaped."""
+    base = PurePosixPath((filename or "unnamed").replace("\\", "/")).name or "unnamed"
+    return escape_bidi_and_hidden(base)
 
 
 def _suffixes(filename: str) -> list[str]:
@@ -110,6 +141,8 @@ def analyse_attachment(raw: RawAttachment, config: Config) -> AttachmentInfo:
         flags.append("risky_type")
     if check_type_mismatch(raw.filename, detected):
         flags.append("type_mismatch")
+    if check_filename_spoof(raw.filename):
+        flags.append("filename_spoof")
 
     if raw.inspect:
         if detected == "pdf":
