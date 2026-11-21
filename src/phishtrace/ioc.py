@@ -17,10 +17,22 @@ def _defanged_value(ioc_type: str, value: str) -> str:
     return defang(value) if ioc_type in _DEFANGED_TYPES else value
 
 
-def build_iocs(candidates: Iterable[tuple[str, str, str]]) -> list[IOC]:
-    """Deduplicate ``(type, value, source)`` candidates into IOC objects."""
+def build_iocs(candidates: Iterable[tuple[Any, ...]]) -> list[IOC]:
+    """Deduplicate ``(type, value, source, [hunt, note])`` candidates into IOC objects."""
     seen: dict[tuple[str, str], IOC] = {}
-    for ioc_type, value, source in candidates:
+    for item in candidates:
+        if len(item) >= 5:
+            ioc_type, value, source, hunt, note = (
+                item[0],
+                item[1],
+                item[2],
+                bool(item[3]),
+                str(item[4]),
+            )
+        else:
+            ioc_type, value, source = item[0], item[1], item[2]
+            hunt = True
+            note = ""
         cleaned = (value or "").strip()
         if not cleaned:
             continue
@@ -30,12 +42,20 @@ def build_iocs(candidates: Iterable[tuple[str, str, str]]) -> list[IOC]:
             existing_sources = [s.strip() for s in existing.source.split(",")]
             if source not in existing_sources:
                 existing.source = f"{existing.source}, {source}"
+            if not hunt:
+                existing.hunt = False
+                if note and note not in existing.note:
+                    existing.note = f"{existing.note}, {note}".strip(", ")
+            elif note and not existing.note:
+                existing.note = note
             continue
         seen[key] = IOC(
             type=ioc_type,
             value=cleaned,
             defanged=_defanged_value(ioc_type, cleaned),
             source=source,
+            hunt=hunt,
+            note=note,
         )
     return list(seen.values())
 
@@ -59,7 +79,7 @@ def attachment_ioc_candidates(
 
 def hunting_iocs(iocs: list[IOC]) -> list[IOC]:
     """Return only indicator types that can be hunted in telemetry."""
-    return [ioc for ioc in iocs if ioc.type in _HUNTING_TYPES]
+    return [ioc for ioc in iocs if ioc.type in _HUNTING_TYPES and getattr(ioc, "hunt", True)]
 
 
 def iocs_to_dicts(iocs: list[IOC]) -> list[dict[str, Any]]:

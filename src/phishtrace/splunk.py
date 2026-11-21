@@ -15,9 +15,11 @@ def escape_value(value: str) -> str:
     return (value or "").replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _domain_query(domain: str, index: str) -> str:
+def _domain_query(domain: str, index: str, is_shortener: bool = False) -> str:
     escaped = escape_value(domain)
+    comment = "# LOW CONFIDENCE: URL shortener (may yield broad FPs)\n" if is_shortener else ""
     return (
+        f"{comment}"
         f'index={index} EventCode=22 (QueryName="{escaped}" OR QueryName="*.{escaped}")\n'
         "| stats count min(_time) as first_seen max(_time) as last_seen by host, Image, QueryName\n"
         "| convert ctime(first_seen) ctime(last_seen)"
@@ -65,7 +67,9 @@ def _unique_values(
             continue
         if ioc_type == "domain" and is_ip(ioc.value):
             continue
-        if huntable_only and is_private_or_special(ioc.value, exclude_documentation=exclude_documentation):
+        if huntable_only and is_private_or_special(
+            ioc.value, exclude_documentation=exclude_documentation
+        ):
             continue
         key = ioc.value.lower()
         if key not in seen:
@@ -85,9 +89,19 @@ def generate(result: AnalysisResult, config: Config) -> dict[str, Any]:
     filenames = _unique_values(result.iocs, "filename")
 
     queries: list[dict[str, str]] = []
+    shorteners = {str(s).lower().strip(".") for s in config.shorteners}
     for domain in domains:
+        is_shortener = domain.lower().strip(".") in shorteners or any(
+            ioc.value.lower().strip(".") == domain.lower().strip(".")
+            and "shortener" in getattr(ioc, "note", "").lower()
+            for ioc in result.iocs
+        )
         queries.append(
-            {"type": "domain", "indicator": domain, "query": _domain_query(domain, index)}
+            {
+                "type": "domain",
+                "indicator": domain,
+                "query": _domain_query(domain, index, is_shortener=is_shortener),
+            }
         )
     for ip in ips:
         queries.append({"type": "ip", "indicator": ip, "query": _ip_query(ip, index)})

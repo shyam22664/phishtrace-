@@ -5,10 +5,22 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 from typing import Any
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from . import archive_scan, domains, enrichment, headers, html_scan, ioc, mitre, scoring, splunk, urls
+from . import (
+    archive_scan,
+    domains,
+    enrichment,
+    headers,
+    html_scan,
+    ioc,
+    mitre,
+    scoring,
+    splunk,
+    urls,
+)
 from .attachments import analyse_attachments
 from .config import Config
 from .models import AnalysisResult
@@ -33,10 +45,40 @@ def _ioc_candidates(
     url_analysis: dict[str, Any],
     attachment_result: dict[str, Any],
     body_text: str,
-) -> list[tuple[str, str, str]]:
-    """Collect ``(type, value, source)`` IOC candidates from every analysis layer."""
-    candidates: list[tuple[str, str, str]] = []
+    config: Config | None = None,
+) -> list[tuple[Any, ...]]:
+    """Collect ``(type, value, source, [hunt, note])`` IOC candidates from every analysis layer."""
+    candidates: list[tuple[Any, ...]] = []
     misc = header_info.get("misc", {})
+
+    brand_domains: set[str] = set()
+    shortener_domains: set[str] = set()
+    if config is not None:
+        for b in config.brands:
+            for d in b.get("domains", []):
+                brand_domains.add(str(d).lower().strip("."))
+        shortener_domains = {str(s).lower().strip(".") for s in config.shorteners}
+
+    link_text_domains: set[str] = set()
+    for mismatch in url_analysis.get("mismatches", []):
+        td = mismatch.get("text_domain", "")
+        if td:
+            link_text_domains.add(td.lower().strip("."))
+
+    def _tag_domain_or_url(val: str, host: str = "", reg: str = "") -> tuple[bool, str]:
+        h = (host or val).lower().strip(".")
+        r = (reg or domains.registered_domain(h) or h).lower().strip(".")
+        if (
+            h in brand_domains
+            or r in brand_domains
+            or any(h == b or h.endswith(f".{b}") for b in brand_domains)
+            or h in link_text_domains
+            or r in link_text_domains
+        ):
+            return False, "link text / brand"
+        if h in shortener_domains or r in shortener_domains:
+            return True, "URL shortener (low confidence)"
+        return True, ""
 
     if misc.get("from"):
         candidates.append(("email", misc["from"], "header:From"))
@@ -54,19 +96,23 @@ def _ioc_candidates(
         candidates.append(("ip", canon_origin, "header:Received"))
 
     for item in url_analysis.get("normalized", []):
-        if item.get("raw"):
-            candidates.append(("url", item["raw"], "body"))
+        raw_url = item.get("raw", "")
         host = item.get("host", "")
-        canon = domains.canonical_ip(host) or domains.canonical_ip(item.get("registered", ""))
+        reg = item.get("registered", "")
+        hunt, note = _tag_domain_or_url(raw_url, host=host, reg=reg)
+        if raw_url:
+            candidates.append(("url", raw_url, "body", hunt, note))
+        canon = domains.canonical_ip(host) or domains.canonical_ip(reg)
         if canon:
-            candidates.append(("ip", canon, "body link"))
-        elif item.get("registered"):
-            candidates.append(("domain", item["registered"], "body link"))
+            candidates.append(("ip", canon, "body link", hunt, note))
+        elif reg:
+            candidates.append(("domain", reg, "body link", hunt, note))
 
     for email in EMAIL_RE.findall(body_text):
-        candidates.append(("email", email, "body"))
+        candidates.append(("email", email, "body", False, "email address"))
         domain = email.rsplit("@", 1)[-1]
-        candidates.append(("domain", domain, "body email"))
+        hunt, note = _tag_domain_or_url(domain)
+        candidates.append(("domain", domain, "body email", hunt, note))
 
     infos = attachment_result.get("attachments", [])
     candidates.extend(
@@ -156,7 +202,10 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
             scoring.make_finding(
                 config,
                 "PARSE_NESTING_DEPTH",
-                "MIME nesting depth limit (5) exceeded; deliberate deep nesting is an evasion technique",
+                (
+                    "MIME nesting depth limit (5) exceeded; deliberate deep nesting "
+                    "is an evasion technique"
+                ),
             )
         )
         scored = scoring.summarise_findings(scored["findings"], config)
@@ -175,7 +224,7 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
         urls=display_urls,
         attachments=attachment_result["attachments"],
         iocs=ioc.build_iocs(
-            _ioc_candidates(parsed, header_info, url_analysis, attachment_result, body_text)
+            _ioc_candidates(parsed, header_info, url_analysis, attachment_result, body_text, config)
         ),
         findings=list(scored["findings"]),
         score=int(scored["score"]),
@@ -184,6 +233,45 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
         enrichment=enrichment_results,
         notes=notes,
     )
+
+    brand_domains = {str(d).lower().strip(".") for b in config.brands for d in b.get("domains", [])}
+    link_text_domains = {
+        m.get("text_domain", "").lower().strip(".")
+        for m in url_analysis.get("mismatches", [])
+        if m.get("text_domain")
+    }
+    shortener_domains = {str(s).lower().strip(".") for s in config.shorteners}
+    for indicator in result.iocs:
+        if indicator.type in ("domain", "url"):
+            val = indicator.value
+            try:
+                parsed_u = urlsplit(val if "://" in val else f"http://{val}")
+                h = (parsed_u.hostname or val).lower().strip(".")
+            except Exception:
+                h = val.lower().strip(".")
+            reg = domains.registered_domain(h).lower().strip(".")
+            if (
+                h in brand_domains
+                or reg in brand_domains
+                or any(h == b or h.endswith(f".{b}") for b in brand_domains)
+                or h in link_text_domains
+                or reg in link_text_domains
+            ):
+                indicator.hunt = False
+                if "link text / brand" not in indicator.note:
+                    indicator.note = (
+                        f"{indicator.note}, link text / brand".strip(", ")
+                        if indicator.note
+                        else "link text / brand"
+                    )
+            elif h in shortener_domains or reg in shortener_domains:
+                indicator.hunt = True
+                if "shortener" not in indicator.note.lower():
+                    indicator.note = (
+                        f"{indicator.note}, URL shortener (low confidence)".strip(", ")
+                        if indicator.note
+                        else "URL shortener (low confidence)"
+                    )
 
     _merge_nested(result, parsed, config, enrich)
     result.splunk_queries = splunk.generate(result, config)

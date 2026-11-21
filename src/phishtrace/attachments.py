@@ -50,11 +50,23 @@ EXPECTED_TYPES: dict[str, set[str]] = {
 
 
 BIDI_CONTROLS = {
-    "\u202a", "\u202b", "\u202c", "\u202d", "\u202e",
-    "\u2066", "\u2067", "\u2068", "\u2069",
+    "\u202a",
+    "\u202b",
+    "\u202c",
+    "\u202d",
+    "\u202e",
+    "\u2066",
+    "\u2067",
+    "\u2068",
+    "\u2069",
 }
 ZERO_WIDTH = {
-    "\u200b", "\u200c", "\u200d", "\ufeff", "\u200e", "\u200f",
+    "\u200b",
+    "\u200c",
+    "\u200d",
+    "\ufeff",
+    "\u200e",
+    "\u200f",
 }
 
 
@@ -70,7 +82,7 @@ def escape_bidi_and_hidden(filename: str) -> str:
 
 
 def check_filename_spoof(filename: str) -> bool:
-    """Return True if filename uses bidi controls, zero-width chars, or padding spaces before ext."""
+    """Return True if filename uses bidi controls, zero-width chars, or padding spaces."""
     if any(c in BIDI_CONTROLS or c in ZERO_WIDTH for c in filename):
         return True
     if re.search(r"\s{4,}\.[A-Za-z0-9]+$", filename):

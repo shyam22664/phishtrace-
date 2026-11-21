@@ -295,7 +295,10 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
             make_finding(
                 config,
                 "ATT_FILENAME_SPOOF",
-                f"{names(groups['filename_spoof'])} uses right-to-left override or spoofing characters",
+                (
+                    f"{names(groups['filename_spoof'])} uses "
+                    "right-to-left override or spoofing characters"
+                ),
             )
         )
     if groups["double"]:
@@ -402,7 +405,10 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
             make_finding(
                 config,
                 "ATT_ARCHIVE_UNINSPECTABLE",
-                f"archive contents cannot be inspected without extra tools: {names(groups['archive_uninspectable'])}",
+                (
+                    "archive contents cannot be inspected without extra tools: "
+                    f"{names(groups['archive_uninspectable'])}"
+                ),
             )
         )
     if groups["archive_bomb"]:
@@ -410,7 +416,10 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
             make_finding(
                 config,
                 "ATT_ARCHIVE_BOMB",
-                f"archive decompression limits exceeded (zip bomb): {names(groups['archive_bomb'])}",
+                (
+                    "archive decompression limits exceeded (zip bomb): "
+                    f"{names(groups['archive_bomb'])}"
+                ),
             )
         )
     return findings
