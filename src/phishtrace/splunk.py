@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .config import Config
-from .domains import is_private_or_special
+from .domains import is_ip, is_private_or_special
 from .models import IOC, AnalysisResult
 from .urls import defang
 
@@ -50,13 +50,22 @@ def _filename_query(filename: str, index: str) -> str:
     )
 
 
-def _unique_values(iocs: list[IOC], ioc_type: str, huntable_only: bool = False) -> list[str]:
+def _unique_values(
+    iocs: list[IOC],
+    ioc_type: str,
+    huntable_only: bool = False,
+    exclude_documentation: bool = False,
+) -> list[str]:
     values: list[str] = []
     seen: set[str] = set()
     for ioc in iocs:
         if ioc.type != ioc_type:
             continue
-        if huntable_only and is_private_or_special(ioc.value):
+        if not getattr(ioc, "hunt", True):
+            continue
+        if ioc_type == "domain" and is_ip(ioc.value):
+            continue
+        if huntable_only and is_private_or_special(ioc.value, exclude_documentation=exclude_documentation):
             continue
         key = ioc.value.lower()
         if key not in seen:
@@ -69,8 +78,9 @@ def generate(result: AnalysisResult, config: Config) -> dict[str, Any]:
     """Build per-indicator SPL queries and a combined hunt-pack text block."""
     index = config.splunk("index", "sysmon")
     sourcetype = config.splunk("sourcetype", "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational")
+    exclude_doc = bool(config.settings.get("exclude_documentation_ips", False))
     domains = _unique_values(result.iocs, "domain")
-    ips = _unique_values(result.iocs, "ip", huntable_only=True)
+    ips = _unique_values(result.iocs, "ip", huntable_only=True, exclude_documentation=exclude_doc)
     hashes = _unique_values(result.iocs, "sha256")
     filenames = _unique_values(result.iocs, "filename")
 

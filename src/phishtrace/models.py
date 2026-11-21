@@ -30,6 +30,8 @@ class IOC:
     value: str
     defanged: str
     source: str
+    hunt: bool = True
+    note: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Return the IOC as a JSON-serialisable dictionary."""

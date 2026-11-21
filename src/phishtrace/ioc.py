@@ -19,25 +19,25 @@ def _defanged_value(ioc_type: str, value: str) -> str:
 
 def build_iocs(candidates: Iterable[tuple[str, str, str]]) -> list[IOC]:
     """Deduplicate ``(type, value, source)`` candidates into IOC objects."""
-    seen: set[tuple[str, str]] = set()
-    iocs: list[IOC] = []
+    seen: dict[tuple[str, str], IOC] = {}
     for ioc_type, value, source in candidates:
         cleaned = (value or "").strip()
         if not cleaned:
             continue
         key = (ioc_type, cleaned.lower() if ioc_type != "sha256" else cleaned)
         if key in seen:
+            existing = seen[key]
+            existing_sources = [s.strip() for s in existing.source.split(",")]
+            if source not in existing_sources:
+                existing.source = f"{existing.source}, {source}"
             continue
-        seen.add(key)
-        iocs.append(
-            IOC(
-                type=ioc_type,
-                value=cleaned,
-                defanged=_defanged_value(ioc_type, cleaned),
-                source=source,
-            )
+        seen[key] = IOC(
+            type=ioc_type,
+            value=cleaned,
+            defanged=_defanged_value(ioc_type, cleaned),
+            source=source,
         )
-    return iocs
+    return list(seen.values())
 
 
 def attachment_ioc_candidates(

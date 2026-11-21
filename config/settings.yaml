@@ -3,6 +3,7 @@
 splunk:
   index: sysmon
   sourcetype: "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+  exclude_documentation_ips: false
 
 limits:
   email_max_bytes: 26214400        # 25 MB raw email

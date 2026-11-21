@@ -7,6 +7,7 @@ from typing import Any
 
 import yaml
 
+from .domains import is_ip
 from .models import AnalysisResult
 from .urls import defang
 
@@ -45,11 +46,15 @@ def generate_rules(result: AnalysisResult) -> list[str]:
     documents: list[str] = []
     seen: set[tuple[str, str]] = set()
     for ioc in result.iocs:
+        if not getattr(ioc, "hunt", True):
+            continue
         key = (ioc.type, ioc.value.lower())
         if key in seen:
             continue
         seen.add(key)
         if ioc.type == "domain":
+            if is_ip(ioc.value):
+                continue
             rule = _rule(
                 "domain",
                 ioc.value,

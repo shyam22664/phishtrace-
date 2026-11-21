@@ -8,7 +8,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
-from . import archive_scan, enrichment, headers, html_scan, ioc, mitre, scoring, splunk, urls
+from . import archive_scan, domains, enrichment, headers, html_scan, ioc, mitre, scoring, splunk, urls
 from .attachments import analyse_attachments
 from .config import Config
 from .models import AnalysisResult
@@ -47,14 +47,20 @@ def _ioc_candidates(
 
     for hop in header_info.get("received", []):
         if hop.get("ip"):
-            candidates.append(("ip", hop["ip"], "header:Received"))
+            canon_hop = domains.canonical_ip(hop["ip"]) or hop["ip"]
+            candidates.append(("ip", canon_hop, "header:Received"))
     if header_info.get("origin_ip"):
-        candidates.append(("ip", header_info["origin_ip"], "header:Received"))
+        canon_origin = domains.canonical_ip(header_info["origin_ip"]) or header_info["origin_ip"]
+        candidates.append(("ip", canon_origin, "header:Received"))
 
     for item in url_analysis.get("normalized", []):
         if item.get("raw"):
             candidates.append(("url", item["raw"], "body"))
-        if item.get("registered"):
+        host = item.get("host", "")
+        canon = domains.canonical_ip(host) or domains.canonical_ip(item.get("registered", ""))
+        if canon:
+            candidates.append(("ip", canon, "body link"))
+        elif item.get("registered"):
             candidates.append(("domain", item["registered"], "body link"))
 
     for email in EMAIL_RE.findall(body_text):
