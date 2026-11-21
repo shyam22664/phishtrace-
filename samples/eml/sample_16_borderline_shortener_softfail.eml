@@ -1,0 +1,16 @@
+From: "Example News" <news@example.com>
+To: analyst@example.org
+Subject: Spring offers
+Date: Mon, 22 Jan 2024 11:30:00 +0000
+Message-ID: <sample16@example.com>
+Return-Path: <bounce@example.com>
+Authentication-Results: mx.example.org; spf=softfail
+ smtp.mailfrom=news@example.com; dkim=none header.d=example.com; dmarc=none
+ header.from=example.com
+Received: from mail.example.com (mail.example.com [203.0.113.32]) by
+ mx.example.org with ESMTP; Mon, 22 Jan 2024 11:30:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Offer expires immediately. See https://bit.ly/spring-deal

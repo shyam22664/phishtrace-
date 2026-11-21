@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from .models import AttachmentInfo, IOC
+from .models import IOC, AttachmentInfo
 from .urls import defang
 
 _DEFANGED_TYPES = {"domain", "url", "ip", "email", "filename"}

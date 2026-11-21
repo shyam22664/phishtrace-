@@ -8,7 +8,14 @@ from typing import Any
 from bs4 import BeautifulSoup
 
 _OBFUSCATION_TOKENS = ("eval(", "atob(", "unescape(", "document.write(", "fromCharCode")
-_HIDDEN_STYLES = ("display:none", "display: none", "visibility:hidden", "visibility: hidden", "font-size:0", "font-size: 0px")
+_HIDDEN_STYLES = (
+    "display:none",
+    "display: none",
+    "visibility:hidden",
+    "visibility: hidden",
+    "font-size:0",
+    "font-size: 0px",
+)
 _B64_RE = re.compile(r"[A-Za-z0-9+/]{200,}={0,2}")
 
 

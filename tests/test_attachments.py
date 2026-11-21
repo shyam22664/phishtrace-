@@ -27,7 +27,9 @@ def _zip_bytes(names: dict[str, bytes]) -> bytes:
     return stream.getvalue()
 
 
-def _raw(filename: str, payload: bytes, declared: str = "application/octet-stream") -> RawAttachment:
+def _raw(
+    filename: str, payload: bytes, declared: str = "application/octet-stream"
+) -> RawAttachment:
     return RawAttachment(
         filename=filename,
         declared_type=declared,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from phishtrace.config import load_config
-from phishtrace.models import AnalysisResult, Finding, IOC
+from phishtrace.models import IOC, AnalysisResult, Finding
 from phishtrace.report import (
     md_escape,
     recommended_actions,
@@ -62,7 +62,10 @@ def _result() -> AnalysisResult:
         score=11,
         verdict="phishing",
         mitre=["T1027", "T1566.002"],
-        splunk_queries={"count": 2, "text": "# domain: examp1ebank-login[.]example\nindex=sysmon EventCode=22"},
+        splunk_queries={
+            "count": 2,
+            "text": "# domain: examp1ebank-login[.]example\nindex=sysmon EventCode=22",
+        },
         notes=["parser note | with pipe"],
     )
 

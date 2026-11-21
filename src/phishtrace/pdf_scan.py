@@ -72,14 +72,24 @@ def scan_pdf(data: bytes) -> dict[str, Any]:
         pattern = re.compile(rb"/" + marker.encode("ascii") + rb"\b")
         counts[marker] = len(pattern.findall(normalised))
 
-    raw_uris = [match.group(1).decode("latin-1", errors="replace") for match in _RAW_URI_RE.finditer(normalised)]
+    raw_uris = [
+        match.group(1).decode("latin-1", errors="replace")
+        for match in _RAW_URI_RE.finditer(normalised)
+    ]
     pypdf_details = _pypdf_details(data)
-    uris = [uri for uri in [*raw_uris, *pypdf_details["uris"]] if uri.lower().startswith(("http://", "https://"))]
+    uris = [
+        uri
+        for uri in [*raw_uris, *pypdf_details["uris"]]
+        if uri.lower().startswith(("http://", "https://"))
+    ]
     deduped = list(dict.fromkeys(uris))
 
     active = sorted(marker for marker in ACTIVE_MARKERS if counts.get(marker, 0) > 0)
     image_only_single_link = bool(
-        deduped and not pypdf_details["notes"] and b"/Image" in normalised and b"BT" not in normalised
+        deduped
+        and not pypdf_details["notes"]
+        and b"/Image" in normalised
+        and b"BT" not in normalised
     )
     return {
         "markers": counts,

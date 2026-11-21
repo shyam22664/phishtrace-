@@ -1,0 +1,34 @@
+From: "Examplebank Invoices" <invoices@examplebank.com>
+To: analyst@example.org
+Subject: Invoice requires review
+Date: Wed, 17 Jan 2024 11:00:00 +0000
+Message-ID: <sample13@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Authentication-Results: mx.example.org; spf=fail
+ smtp.mailfrom=invoices@examplebank.com; dkim=none header.d=examplebank.com;
+ dmarc=fail header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.30]) by
+ mx.example.org with ESMTP; Wed, 17 Jan 2024 11:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_PhishTrace_p"
+
+--=_PhishTrace_p
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+The invoice requires review in the attached document.
+
+--=_PhishTrace_p
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="scan.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjcKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyAvT3BlbkFjdGlvbiAyIDAgUiA+PiBl
+bmRvYmoKMiAwIG9iaiA8PCAvVHlwZSAvQWN0aW9uIC9TIC9KYXZhU2NyaXB0IC9KUyAoYXBwLmFs
+ZXJ0KCdkZW1vJykpID4+IGVuZG9iagozIDAgb2JqIDw8IC9UeXBlIC9BY3Rpb24gL1MgL0xhdW5j
+aCAvRiAoY2FsYy5leGUpID4+IGVuZG9iago0IDAgb2JqIDw8IC9UeXBlIC9Bbm5vdCAvU3VidHlw
+ZSAvTGluayAvQSA8PCAvUyAvVVJJIC9VUkkgKGh0dHBzOi8vZXhhbXAxZWJhbmstbG9naW4uZXhh
+bXBsZS9zdGVwKSA+PiA+PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_PhishTrace_p--

@@ -67,7 +67,9 @@ def test_auth_missing():
 
 
 def test_domain_alignment_relaxed():
-    aligned = check_domain_alignment("ExampleBank.com", "mail.examplebank.com", "bounce.examplebank.com")
+    aligned = check_domain_alignment(
+        "ExampleBank.com", "mail.examplebank.com", "bounce.examplebank.com"
+    )
     assert aligned["from_registered"] == "examplebank.com"
     assert aligned["dkim_aligned"] is True
     assert aligned["spf_aligned"] is True

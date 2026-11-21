@@ -1,0 +1,29 @@
+From: "Examplebank Team" <alerts@examplebank.com>
+To: analyst@example.org
+Subject: Secure message waiting
+Date: Wed, 10 Jan 2024 10:10:00 +0000
+Message-ID: <sample08@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Authentication-Results: mx.example.org; spf=fail
+ smtp.mailfrom=alerts@examplebank.com; dkim=none header.d=examplebank.com;
+ dmarc=fail header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.26]) by
+ mx.example.org with ESMTP; Wed, 10 Jan 2024 10:10:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_PhishTrace_p"
+
+--=_PhishTrace_p
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please review the secure message from your account team.
+
+--=_PhishTrace_p
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h2>Secure message</h2><p><a href=3D"http://examp1ebank-login.exa=
+mple/login">https://examplebank.com/login</a></p></body></html>
+
+--=_PhishTrace_p--

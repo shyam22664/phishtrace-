@@ -15,6 +15,8 @@ CLASSES = ["legitimate", "suspicious", "phishing"]
 def _load_labels(path: str | Path) -> dict[str, str]:
     """Load a filename-to-label mapping from JSON."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(data, dict) and isinstance(data.get("labels"), dict):
+        data = data["labels"]
     if not isinstance(data, dict):
         raise ValueError("labels JSON must be an object mapping filenames to labels")
     return {str(key): str(value) for key, value in data.items()}
@@ -45,11 +47,25 @@ def _metrics(pairs: list[tuple[str, str]]) -> dict[str, Any]:
 
     per_class: dict[str, dict[str, float | int]] = {}
     for label in CLASSES:
-        true_positive = sum(1 for actual, predicted in pairs if actual == label and predicted == label)
-        false_positive = sum(1 for actual, predicted in pairs if actual != label and predicted == label)
-        false_negative = sum(1 for actual, predicted in pairs if actual == label and predicted != label)
-        precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else 0.0
-        recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
+        true_positive = sum(
+            1 for actual, predicted in pairs if actual == label and predicted == label
+        )
+        false_positive = sum(
+            1 for actual, predicted in pairs if actual != label and predicted == label
+        )
+        false_negative = sum(
+            1 for actual, predicted in pairs if actual == label and predicted != label
+        )
+        precision = (
+            true_positive / (true_positive + false_positive)
+            if true_positive + false_positive
+            else 0.0
+        )
+        recall = (
+            true_positive / (true_positive + false_negative)
+            if true_positive + false_negative
+            else 0.0
+        )
         per_class[label] = {
             "support": sum(1 for actual, _ in pairs if actual == label),
             "precision": round(precision, 4),

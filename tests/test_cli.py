@@ -26,7 +26,7 @@ def _write_email(path, *, phishing: bool = True):
             "dkim=none; dmarc=fail header.from=examp1ebank-support.example"
         )
         html = (
-            '<html><body><p>Urgent: verify your account within 24 hours.</p>'
+            "<html><body><p>Urgent: verify your account within 24 hours.</p>"
             '<a href="http://examp1ebank-login.example/login">https://examplebank.com/login</a>'
             "</body></html>"
         )

@@ -5,7 +5,7 @@ from __future__ import annotations
 import yaml
 
 from phishtrace.config import load_config
-from phishtrace.models import AnalysisResult, AttachmentInfo, Finding, IOC
+from phishtrace.models import IOC, AnalysisResult, AttachmentInfo
 from phishtrace.sigma_out import generate_rules
 from phishtrace.splunk import escape_value, generate
 

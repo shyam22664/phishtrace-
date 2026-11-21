@@ -1,0 +1,16 @@
+From: "Examplebank Team" <alerts@examplebank.com>
+To: analyst@example.org
+Subject: Document ready
+Date: Thu, 11 Jan 2024 10:20:00 +0000
+Message-ID: <sample09@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Authentication-Results: mx.example.org; spf=fail
+ smtp.mailfrom=alerts@examplebank.com; dkim=none header.d=examplebank.com;
+ dmarc=fail header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.27]) by
+ mx.example.org with ESMTP; Thu, 11 Jan 2024 10:20:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Open the document: http://203.0.113.9/login or https://bit.ly/abc123

@@ -11,7 +11,7 @@ from bs4 import BeautifulSoup
 from . import archive_scan, enrichment, headers, html_scan, ioc, mitre, scoring, splunk, urls
 from .attachments import analyse_attachments
 from .config import Config
-from .models import AnalysisResult, IOC
+from .models import AnalysisResult
 from .parser import ParsedEmail, parse_email
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -27,8 +27,13 @@ def _html_to_text(html: str) -> str:
         return re.sub(r"<[^>]+>", " ", html)
 
 
-def _ioc_candidates(parsed: ParsedEmail, header_info: dict[str, Any], url_analysis: dict[str, Any],
-                    attachment_result: dict[str, Any], body_text: str) -> list[tuple[str, str, str]]:
+def _ioc_candidates(
+    parsed: ParsedEmail,
+    header_info: dict[str, Any],
+    url_analysis: dict[str, Any],
+    attachment_result: dict[str, Any],
+    body_text: str,
+) -> list[tuple[str, str, str]]:
     """Collect ``(type, value, source)`` IOC candidates from every analysis layer."""
     candidates: list[tuple[str, str, str]] = []
     misc = header_info.get("misc", {})
@@ -64,8 +69,9 @@ def _ioc_candidates(parsed: ParsedEmail, header_info: dict[str, Any], url_analys
     return candidates
 
 
-def _merge_nested(result: AnalysisResult, parsed: ParsedEmail, config: Config,
-                  enrich: bool) -> None:
+def _merge_nested(
+    result: AnalysisResult, parsed: ParsedEmail, config: Config, enrich: bool
+) -> None:
     """Analyse forwarded messages and merge their findings with a nested prefix."""
     if not parsed.nested:
         return
@@ -146,9 +152,7 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
         urls=display_urls,
         attachments=attachment_result["attachments"],
         iocs=ioc.build_iocs(
-            _ioc_candidates(
-                parsed, header_info, url_analysis, attachment_result, body_text
-            )
+            _ioc_candidates(parsed, header_info, url_analysis, attachment_result, body_text)
         ),
         findings=list(scored["findings"]),
         score=int(scored["score"]),

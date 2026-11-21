@@ -1,0 +1,59 @@
+From: "SOC Reporter" <reporter@example.org>
+To: analyst@example.org
+Subject: Forwarded message for review
+Date: Fri, 19 Jan 2024 11:20:00 +0000
+Message-ID: <sample15@example.org>
+Return-Path: <bounce@example.org>
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=reporter@example.org; dkim=pass header.d=example.org;
+ dmarc=pass header.from=example.org
+Received: from mail.example.org (mail.example.org [198.51.100.10]) by
+ mx.example.org with ESMTP; Fri, 19 Jan 2024 11:20:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_PhishTrace_nested"
+
+--=_PhishTrace_nested
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Forwarding the original message for review.
+
+--=_PhishTrace_nested
+Content-Type: message/rfc822; boundary="=_PhishTrace_nested_1"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Disposition: attachment
+
+From: "Account Security" <alerts@examp1ebank-support.example>
+To: analyst@example.org
+Subject: Forwarded: account verification
+Date: Fri, 19 Jan 2024 11:20:00 +0000
+Message-ID: <sample15@examp1ebank-support.example>
+Return-Path: <bounce@examp1ebank-support.example>
+Authentication-Results: mx.example.org; spf=fail
+ smtp.mailfrom=alerts@examp1ebank-support.example; dkim=none
+ header.d=examp1ebank-support.example; dmarc=fail
+ header.from=examp1ebank-support.example
+Received: from mail.examp1ebank-support.example
+ (mail.examp1ebank-support.example [198.51.100.77]) by mx.example.org with
+ ESMTP; Fri, 19 Jan 2024 11:20:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_PhishTrace_nested_1_0"
+
+--=_PhishTrace_nested_1_0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Urgent: verify your account within 24 hours.
+
+--=_PhishTrace_nested_1_0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h2>Account notice</h2><p><a href=3D"http://examp1ebank-login.exa=
+mple/login">https://examplebank.com/login</a></p></body></html>
+
+--=_PhishTrace_nested_1_0--
+
+--=_PhishTrace_nested--

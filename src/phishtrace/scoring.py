@@ -63,9 +63,7 @@ def _score_auth(signals: dict[str, Any], config: Config) -> list[Finding]:
             )
         )
     if dkim == "fail":
-        findings.append(
-            make_finding(config, "AUTH_DKIM_FAIL", "DKIM signature validation failed")
-        )
+        findings.append(make_finding(config, "AUTH_DKIM_FAIL", "DKIM signature validation failed"))
     if dmarc == "fail":
         header_from = auth.get("header_from") or "unknown"
         findings.append(
@@ -117,7 +115,8 @@ def _score_identity(signals: dict[str, Any], config: Config) -> list[Finding]:
             make_finding(
                 config,
                 "ID_LOOKALIKE_DOMAIN",
-                f"sender domain resembles brand '{brand}' ({lookalike.get('method', 'look-alike')})",
+                f"sender domain resembles brand '{brand}' "
+                f"({lookalike.get('method', 'look-alike')})",
             )
         )
     misc = signals.get("misc", {})
@@ -322,7 +321,9 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
     elif groups["macro_present"]:
         findings.append(
             make_finding(
-                config, "ATT_MACRO_PRESENT", f"Office macro present: {names(groups['macro_present'])}"
+                config,
+                "ATT_MACRO_PRESENT",
+                f"Office macro present: {names(groups['macro_present'])}",
             )
         )
     body_html = signals.get("body_html", {})
@@ -366,7 +367,9 @@ def _score_enrichment(signals: dict[str, Any], config: Config) -> list[Finding]:
     findings: list[Finding] = []
     enrichment = signals.get("enrichment", {})
     malicious = [
-        sha for sha, result in enrichment.items() if isinstance(result, dict) and result.get("malicious")
+        sha
+        for sha, result in enrichment.items()
+        if isinstance(result, dict) and result.get("malicious")
     ]
     if malicious:
         findings.append(

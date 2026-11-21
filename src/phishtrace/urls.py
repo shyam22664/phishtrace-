@@ -14,7 +14,18 @@ from .domains import is_ip, registered_domain, split_host
 
 URL_RE = re.compile(r"(?i)\b(?:https?|hxxps?)://[^\s<>\"'\])]+")
 DOMAIN_TEXT_RE = re.compile(r"(?i)\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})\b")
-_REDIRECT_PARAMS = {"url", "redirect", "redirect_uri", "next", "dest", "destination", "target", "continue", "return", "returnurl"}
+_REDIRECT_PARAMS = {
+    "url",
+    "redirect",
+    "redirect_uri",
+    "next",
+    "dest",
+    "destination",
+    "target",
+    "continue",
+    "return",
+    "returnurl",
+}
 
 
 @dataclass
@@ -69,7 +80,11 @@ def extract_urls(text: str, html: str = "") -> list[str]:
         for tag in soup.find_all(True):
             for attribute in ("href", "src", "action"):
                 value = tag.get(attribute)
-                if value and isinstance(value, str) and value.lower().startswith(("http://", "https://")):
+                if (
+                    value
+                    and isinstance(value, str)
+                    and value.lower().startswith(("http://", "https://"))
+                ):
                     found.append(_strip_url_punctuation(value))
             if tag.name == "meta" and str(tag.get("http-equiv", "")).lower() == "refresh":
                 content = str(tag.get("content", ""))
@@ -123,7 +138,9 @@ def normalize_url(url: str, config: Config | None = None) -> NormalizedUrl:
 
     query_pairs = parse_qsl(parsed.query, keep_blank_values=True)
     for name, value in query_pairs:
-        if name.lower() in _REDIRECT_PARAMS and ("http://" in value.lower() or "https://" in value.lower()):
+        if name.lower() in _REDIRECT_PARAMS and (
+            "http://" in value.lower() or "https://" in value.lower()
+        ):
             flags.append("redirect_param")
             break
 
@@ -201,7 +218,9 @@ def analyse_urls(text: str, html: str, sender_domain: str, config: Config) -> di
     sender_registered = registered_domain(sender_domain) if sender_domain else ""
 
     link_domains = [item.registered for item in normalized_objects if item.registered]
-    differs = bool(sender_registered) and any(domain != sender_registered for domain in link_domains)
+    differs = bool(sender_registered) and any(
+        domain != sender_registered for domain in link_domains
+    )
     all_sender = bool(sender_registered and link_domains) and all(
         domain == sender_registered for domain in link_domains
     )

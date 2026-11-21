@@ -112,7 +112,9 @@ def test_attachment_inspection_limit_note():
     msg = EmailMessage()
     msg["From"] = "a@example.com"
     msg.set_content("body")
-    msg.add_attachment(b"MZ more bytes", maintype="application", subtype="octet-stream", filename="x.bin")
+    msg.add_attachment(
+        b"MZ more bytes", maintype="application", subtype="octet-stream", filename="x.bin"
+    )
     parsed = parse_email(msg.as_bytes(), config, "limit.eml")
     assert parsed.attachments[0].inspect is False
     assert any("inspection limit" in note for note in parsed.notes)

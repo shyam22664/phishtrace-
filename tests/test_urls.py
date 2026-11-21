@@ -19,7 +19,7 @@ def _config():
 def test_extract_urls_from_text_and_html():
     text = "Visit https://example.com/login. Also http://example.net/x"
     html = (
-        '<html><body>'
+        "<html><body>"
         '<a href="https://examplebank.com/secure">click</a>'
         '<img src="https://cdn.example.org/pixel.gif">'
         '<form action="https://collect.example/steal"></form>'

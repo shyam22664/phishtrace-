@@ -1,0 +1,37 @@
+From: "Examplebank Billing" <billing@examplebank.com>
+To: analyst@example.org
+Subject: Invoice copy
+Date: Mon, 15 Jan 2024 10:40:00 +0000
+Message-ID: <sample11@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Authentication-Results: mx.example.org; spf=softfail
+ smtp.mailfrom=billing@examplebank.com; dkim=none header.d=examplebank.com;
+ dmarc=none header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.29]) by
+ mx.example.org with ESMTP; Mon, 15 Jan 2024 10:40:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_PhishTrace_p"
+
+--=_PhishTrace_p
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please see the attached invoice copy.
+
+--=_PhishTrace_p
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+MIME-Version: 1.0
+
+TVoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+--=_PhishTrace_p--

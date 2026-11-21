@@ -1,0 +1,16 @@
+From: "Examplebank Team" <alerts@examplebank.com>
+To: analyst@example.org
+Subject: Verify your session
+Date: Fri, 12 Jan 2024 10:30:00 +0000
+Message-ID: <sample10@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Authentication-Results: mx.example.org; spf=fail
+ smtp.mailfrom=alerts@examplebank.com; dkim=none header.d=examplebank.com;
+ dmarc=fail header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.28]) by
+ mx.example.org with ESMTP; Fri, 12 Jan 2024 10:30:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Continue here: http://examplebank.com@203.0.113.9/login

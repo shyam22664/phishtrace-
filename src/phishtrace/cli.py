@@ -77,9 +77,7 @@ def _write_artifacts(result, args: argparse.Namespace, config) -> None:
     stem = Path(result.source_name).stem
     outdir = Path(args.output) if args.output else _report_root(args, config) / stem
     if args.splunk:
-        path = report.write_text(
-            outdir / "hunt_pack.spl", result.splunk_queries.get("text", "")
-        )
+        path = report.write_text(outdir / "hunt_pack.spl", result.splunk_queries.get("text", ""))
         result.splunk_queries["hunt_pack_path"] = str(path)
     if args.sigma:
         for index, document in enumerate(sigma_out.generate_rules(result), start=1):
@@ -141,7 +139,11 @@ def _run_analyze(args: argparse.Namespace) -> int:
             path = report.write_report(result, args.format, base / f"{stem}.{suffix}", config)
             print(f"Wrote {path}")
         else:
-            text = report.render_json(result) if args.format == "json" else report.render_markdown(result, config)
+            text = (
+                report.render_json(result)
+                if args.format == "json"
+                else report.render_markdown(result, config)
+            )
             print(text)
             print()
 

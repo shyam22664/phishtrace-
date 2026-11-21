@@ -80,14 +80,24 @@ class VirusTotalClient:
         if cached is not None:
             return cached
         if not self.api_key:
-            return {"found": False, "malicious": False, "detail": "no API key", "error": "no_api_key"}
+            return {
+                "found": False,
+                "malicious": False,
+                "detail": "no API key",
+                "error": "no_api_key",
+            }
 
         self._throttle()
         if self.session is None:
             try:
                 import requests
             except Exception:  # pragma: no cover - requests is a declared dependency
-                return {"found": False, "malicious": False, "detail": "requests missing", "error": "no_requests"}
+                return {
+                    "found": False,
+                    "malicious": False,
+                    "detail": "requests missing",
+                    "error": "no_requests",
+                }
             self.session = requests
 
         try:
@@ -97,7 +107,12 @@ class VirusTotalClient:
                 timeout=15,
             )
         except Exception as exc:
-            return {"found": False, "malicious": False, "detail": f"network error: {exc}", "error": "network"}
+            return {
+                "found": False,
+                "malicious": False,
+                "detail": f"network error: {exc}",
+                "error": "network",
+            }
 
         status = int(getattr(response, "status_code", 0))
         if status == 404:
@@ -105,7 +120,12 @@ class VirusTotalClient:
             self._write_cache(sha256, result)
             return result
         if status == 429:
-            return {"found": False, "malicious": False, "detail": "rate limited", "error": "rate_limited"}
+            return {
+                "found": False,
+                "malicious": False,
+                "detail": "rate limited",
+                "error": "rate_limited",
+            }
         if status != 200:
             return {
                 "found": False,
@@ -118,7 +138,12 @@ class VirusTotalClient:
             payload = response.json()
             stats = payload["data"]["attributes"]["last_analysis_stats"]
         except (ValueError, KeyError, TypeError):
-            return {"found": True, "malicious": False, "detail": "unexpected response", "error": "bad_response"}
+            return {
+                "found": True,
+                "malicious": False,
+                "detail": "unexpected response",
+                "error": "bad_response",
+            }
 
         malicious = int(stats.get("malicious", 0))
         suspicious = int(stats.get("suspicious", 0))

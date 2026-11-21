@@ -1,0 +1,17 @@
+From: "Examplebank Billing" <alerts@freemail.example>
+To: analyst@example.org
+Subject: Invoice attached
+Date: Tue, 09 Jan 2024 10:00:00 +0000
+Message-ID: <sample07@freemail.example>
+Return-Path: <bounce@freemail.example>
+Reply-To: billing@otherfreemail.example
+Authentication-Results: mx.example.org; spf=softfail
+ smtp.mailfrom=alerts@freemail.example; dkim=none header.d=freemail.example;
+ dmarc=none header.from=freemail.example
+Received: from mail.freemail.example (mail.freemail.example [203.0.113.25]) by
+ mx.example.org with ESMTP; Tue, 09 Jan 2024 10:00:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Your invoice is attached for review.

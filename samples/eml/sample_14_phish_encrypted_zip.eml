@@ -1,0 +1,31 @@
+From: "Examplebank Billing" <billing@examplebank.com>
+To: analyst@example.org
+Subject: Protected invoice archive
+Date: Thu, 18 Jan 2024 11:10:00 +0000
+Message-ID: <sample14@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Authentication-Results: mx.example.org; spf=softfail
+ smtp.mailfrom=billing@examplebank.com; dkim=none header.d=examplebank.com;
+ dmarc=none header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.31]) by
+ mx.example.org with ESMTP; Thu, 18 Jan 2024 11:10:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_PhishTrace_p"
+
+--=_PhishTrace_p
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Archive password: 1234. Open it within 24 hours.
+
+--=_PhishTrace_p
+Content-Type: application/zip
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="secure_invoice.zip"
+MIME-Version: 1.0
+
+UEsDBBQAAQAAAGhodF1AloJQKAAAACgAAAALAAAAaW52b2ljZS50eHRTeW50aGV0aWMgaW52b2lj
+ZSBjb250ZW50IGZvciBhbmFseXNpcy4KUEsBAhQAFAABAAAAaGh0XUCWglAoAAAAKAAAAAsAAAAA
+AAAAAAAAAIABAAAAAGludm9pY2UudHh0UEsFBgAAAAABAAEAOQAAAFEAAAAAAA==
+
+--=_PhishTrace_p--

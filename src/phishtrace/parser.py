@@ -90,7 +90,9 @@ def _walk(part: Message, config: Config, target: ParsedEmail, depth: int) -> Non
                 )
                 target.nested.append(child)
             except Exception as exc:  # pragma: no cover - defensive
-                target.notes.append(f"nested:<{nested_depth}>: could not parse forwarded email: {exc}")
+                target.notes.append(
+                    f"nested:<{nested_depth}>: could not parse forwarded email: {exc}"
+                )
         return
 
     if part.is_multipart():

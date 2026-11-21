@@ -1,0 +1,17 @@
+From: "Examplebank Billing" <alerts@examplebank.com>
+To: analyst@example.org
+Subject: Invoice follow-up
+Date: Tue, 23 Jan 2024 11:40:00 +0000
+Message-ID: <sample17@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Reply-To: help@freemail.example
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=alerts@examplebank.com; dkim=pass header.d=examplebank.com;
+ dmarc=none header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.33]) by
+ mx.example.org with ESMTP; Tue, 23 Jan 2024 11:40:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Please review the attached invoice immediately.

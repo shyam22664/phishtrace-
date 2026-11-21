@@ -102,14 +102,33 @@ def test_identity_mismatches():
     config = load_config()
     signals = _signals(
         auth={"spf": "pass", "dkim": "pass", "dmarc": "pass"},
-        reply_to={"mismatch": True, "reply_to": "x@freemail.example", "reply_to_domain": "freemail.example", "from_domain": "examplebank.com"},
-        return_path={"mismatch": True, "return_path_domain": "other.example", "from_domain": "examplebank.com"},
+        reply_to={
+            "mismatch": True,
+            "reply_to": "x@freemail.example",
+            "reply_to_domain": "freemail.example",
+            "from_domain": "examplebank.com",
+        },
+        return_path={
+            "mismatch": True,
+            "return_path_domain": "other.example",
+            "from_domain": "examplebank.com",
+        },
         display_name={"spoofed": True, "reason": "brand spoof"},
         lookalike={"lookalike": True, "brand": "examplebank", "method": "character substitution"},
-        misc={"message_id_mismatch": True, "message_id_domain": "other.example", "from_registered": "examplebank.com"},
+        misc={
+            "message_id_mismatch": True,
+            "message_id_domain": "other.example",
+            "from_registered": "examplebank.com",
+        },
     )
     result = evaluate_signals(signals, config)
-    assert {"ID_REPLYTO_MISMATCH", "ID_RETURNPATH_MISMATCH", "ID_DISPLAY_NAME_SPOOF", "ID_LOOKALIKE_DOMAIN", "ID_MSGID_MISMATCH"} <= _rule_ids(result)
+    assert {
+        "ID_REPLYTO_MISMATCH",
+        "ID_RETURNPATH_MISMATCH",
+        "ID_DISPLAY_NAME_SPOOF",
+        "ID_LOOKALIKE_DOMAIN",
+        "ID_MSGID_MISMATCH",
+    } <= _rule_ids(result)
     assert result["score"] == 9
 
 
@@ -128,12 +147,10 @@ def test_url_obfuscation_rules():
             auth={"spf": "pass", "dkim": "pass", "dmarc": "pass"},
             url_analysis={
                 "normalized": normalized,
-                "mismatches": [
-                    {"text_domain": "examplebank.com", "href_domain": "bad.example"}
-                ],
+                "mismatches": [{"text_domain": "examplebank.com", "href_domain": "bad.example"}],
                 "domain_differs_sender": True,
                 "all_links_sender_domain": False,
-            }
+            },
         ),
         config,
     )
@@ -171,7 +188,12 @@ def test_body_rules_and_password_attachment():
         ),
         config,
     )
-    assert {"BODY_URGENCY", "BODY_CREDENTIAL_REQUEST", "BODY_PASSWORD_FOR_ATTACHMENT", "ATT_ENCRYPTED_ARCHIVE"} <= _rule_ids(result)
+    assert {
+        "BODY_URGENCY",
+        "BODY_CREDENTIAL_REQUEST",
+        "BODY_PASSWORD_FOR_ATTACHMENT",
+        "ATT_ENCRYPTED_ARCHIVE",
+    } <= _rule_ids(result)
     assert result["score"] == 6
 
 
@@ -227,7 +249,13 @@ def test_enrichment_rule():
 def test_mitigations_are_visible_and_capped():
     config = load_config()
     signals = _signals(
-        auth={"spf": "pass", "dkim": "pass", "dmarc": "pass", "smtp_mailfrom": "example.com", "header_from": "example.com"},
+        auth={
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass",
+            "smtp_mailfrom": "example.com",
+            "header_from": "example.com",
+        },
         alignment={"dmarc_aligned": True},
         list_unsubscribe=True,
         body_text="urgent: verify your account http://example.com/redirect?url=https://evil.example",

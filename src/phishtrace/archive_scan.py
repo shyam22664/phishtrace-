@@ -115,7 +115,9 @@ def scan_archive(data: bytes, config: Config) -> dict[str, Any]:
             "compression_ratio": 0.0,
             "zip_bomb": False,
             "truncated": False,
-            "notes": [f"{detected.upper()} contents cannot be inspected without extra dependencies"],
+            "notes": [
+                f"{detected.upper()} contents cannot be inspected without extra dependencies"
+            ],
         }
     return {
         "format": detected,

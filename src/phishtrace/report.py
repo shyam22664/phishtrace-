@@ -70,9 +70,7 @@ def render_console(result: AnalysisResult, config: Config, color: bool = False) 
     ]
     if result.findings:
         for finding in result.findings:
-            lines.append(
-                f"  {finding.points:+d}  {finding.rule_id:<24} {finding.detail}"
-            )
+            lines.append(f"  {finding.points:+d}  {finding.rule_id:<24} {finding.detail}")
     else:
         lines.append("  +0  (no findings)")
 
@@ -160,7 +158,9 @@ def render_markdown(result: AnalysisResult, config: Config) -> str:
     if not summary.get("date") and not received:
         lines.append("- No timeline information available.")
 
-    lines.extend(["", "## Evidence", "", "| Points | Rule | Severity | Evidence |", "|---:|---|---|---|"])
+    lines.extend(
+        ["", "## Evidence", "", "| Points | Rule | Severity | Evidence |", "|---:|---|---|---|"]
+    )
     if result.findings:
         for finding in result.findings:
             lines.append(
@@ -170,7 +170,9 @@ def render_markdown(result: AnalysisResult, config: Config) -> str:
     else:
         lines.append("| +0 | (none) | info | No rules triggered |")
 
-    lines.extend(["", "## Indicators of Compromise", "", "| Type | Defanged | Source |", "|---|---|---|"])
+    lines.extend(
+        ["", "## Indicators of Compromise", "", "| Type | Defanged | Source |", "|---|---|---|"]
+    )
     if result.iocs:
         for item in result.iocs:
             lines.append(

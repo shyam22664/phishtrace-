@@ -119,7 +119,9 @@ def check_reply_to_mismatch(msg: Message) -> dict[str, Any]:
         "from_domain": from_registered,
         "reply_to": reply_address,
         "reply_to_domain": reply_registered,
-        "mismatch": bool(from_registered and reply_registered and from_registered != reply_registered),
+        "mismatch": bool(
+            from_registered and reply_registered and from_registered != reply_registered
+        ),
     }
 
 
@@ -161,7 +163,12 @@ def check_display_name_spoof(msg: Message, brands: list[dict[str, Any]]) -> dict
             "from_domain": from_registered,
             "reason": f"display name contains '{name}' but sender domain is '{from_registered}'",
         }
-    return {"spoofed": False, "brand": "", "display_name": shown_name, "from_domain": from_registered}
+    return {
+        "spoofed": False,
+        "brand": "",
+        "display_name": shown_name,
+        "from_domain": from_registered,
+    }
 
 
 def _edit_distance(left: str, right: str) -> int:

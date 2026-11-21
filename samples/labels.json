@@ -1,0 +1,23 @@
+{
+  "description": "Synthetic PhishTrace samples; all domains are reserved .example names.",
+  "labels": {
+    "sample_01_legit_plain.eml": "legitimate",
+    "sample_02_legit_newsletter.eml": "legitimate",
+    "sample_03_legit_meeting.eml": "legitimate",
+    "sample_04_legit_password_reset.eml": "legitimate",
+    "sample_05_phish_credential_lookalike.eml": "phishing",
+    "sample_06_phish_replyto_mismatch.eml": "phishing",
+    "sample_07_phish_display_name_spoof.eml": "suspicious",
+    "sample_08_phish_link_text_mismatch.eml": "phishing",
+    "sample_09_phish_ip_shortener.eml": "phishing",
+    "sample_10_phish_userinfo_trick.eml": "phishing",
+    "sample_11_phish_double_extension.eml": "phishing",
+    "sample_12_phish_html_as_pdf.eml": "phishing",
+    "sample_13_phish_pdf_active.eml": "phishing",
+    "sample_14_phish_encrypted_zip.eml": "phishing",
+    "sample_15_phish_nested_forward.eml": "phishing",
+    "sample_16_borderline_shortener_softfail.eml": "suspicious",
+    "sample_17_borderline_replyto_only.eml": "suspicious",
+    "sample_18_borderline_pdf_uri.eml": "suspicious"
+  }
+}

@@ -6,7 +6,7 @@ from typing import Any
 
 from .config import Config
 from .domains import is_private_or_special
-from .models import AnalysisResult, IOC
+from .models import IOC, AnalysisResult
 from .urls import defang
 
 

@@ -1,0 +1,29 @@
+From: "Example Calendar" <calendar@example.org>
+To: analyst@example.org
+Subject: Weekly sync invitation
+Date: Wed, 03 Jan 2024 09:20:00 +0000
+Message-ID: <sample03@example.org>
+Return-Path: <bounce@example.org>
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=calendar@example.org; dkim=pass header.d=example.org;
+ dmarc=pass header.from=example.org
+Received: from mail.example.org (mail.example.org [198.51.100.10]) by
+ mx.example.org with ESMTP; Wed, 03 Jan 2024 09:20:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_PhishTrace_p"
+
+--=_PhishTrace_p
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Meeting invitation for the weekly sync.
+
+--=_PhishTrace_p
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h2>Weekly sync</h2><p><a href=3D"https://calendar.example.org/ev=
+ent/123">Join the meeting</a></p></body></html>
+
+--=_PhishTrace_p--

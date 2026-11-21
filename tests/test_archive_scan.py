@@ -19,7 +19,7 @@ def _zip_bytes(names: dict[str, bytes]) -> bytes:
 
 def test_scan_zip_lists_entries_and_flags_risky_names():
     config = load_config()
-    payload = _zip_bytes({"invoice.pdf.exe": b"MZ"+b"\x00"*32, "readme.txt": b"hello"})
+    payload = _zip_bytes({"invoice.pdf.exe": b"MZ" + b"\x00" * 32, "readme.txt": b"hello"})
     result = scan_zip(payload, config)
     assert result["format"] == "zip"
     assert result["entry_count"] == 2

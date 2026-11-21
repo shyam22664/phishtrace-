@@ -1,0 +1,30 @@
+From: "Example News" <news@example.net>
+To: analyst@example.org
+Subject: Monthly newsletter
+Date: Tue, 02 Jan 2024 09:10:00 +0000
+Message-ID: <sample02@example.net>
+Return-Path: <bounce@example.net>
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=news@example.net; dkim=pass header.d=example.net; dmarc=pass
+ header.from=example.net
+Received: from mail.example.net (mail.example.net [198.51.100.10]) by
+ mx.example.org with ESMTP; Tue, 02 Jan 2024 09:10:00 +0000
+List-Unsubscribe: <https://example.net/unsubscribe?u=1>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_PhishTrace_p"
+
+--=_PhishTrace_p
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Your monthly newsletter is ready to read online.
+
+--=_PhishTrace_p
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h2>Monthly newsletter</h2><p><a href=3D"https://click.example.ne=
+t/track/abc">Read online</a></p></body></html>
+
+--=_PhishTrace_p--

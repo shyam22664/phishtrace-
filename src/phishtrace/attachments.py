@@ -65,7 +65,9 @@ def check_double_extension(filename: str, config: Config) -> bool:
         return False
     last = suffixes[-1]
     earlier = suffixes[:-1]
-    return last in config.risky_extensions and any(item in config.document_extensions for item in earlier)
+    return last in config.risky_extensions and any(
+        item in config.document_extensions for item in earlier
+    )
 
 
 def check_risky_extension(filename: str, config: Config) -> bool:
@@ -162,7 +164,9 @@ def extracted_urls(info: AttachmentInfo) -> list[str]:
     if isinstance(html_details, dict):
         for key in ("form_actions", "iframes", "meta_refresh"):
             urls.extend(str(item) for item in html_details.get(key, []))
-    return list(dict.fromkeys(url for url in urls if url.lower().startswith(("http://", "https://"))))
+    return list(
+        dict.fromkeys(url for url in urls if url.lower().startswith(("http://", "https://")))
+    )
 
 
 def analyse_attachments(raws: list[RawAttachment], config: Config) -> dict[str, Any]:

@@ -1,0 +1,17 @@
+From: "Examplebank Billing" <alerts@examplebank.com>
+To: analyst@example.org
+Subject: Payment confirmation needed
+Date: Mon, 08 Jan 2024 09:50:00 +0000
+Message-ID: <sample06@mailer.freemail.example>
+Return-Path: <bounce@examplebank.com>
+Reply-To: help@freemail.example
+Authentication-Results: mx.example.org; spf=softfail
+ smtp.mailfrom=alerts@examplebank.com; dkim=none header.d=examplebank.com;
+ dmarc=none header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.24]) by
+ mx.example.org with ESMTP; Mon, 08 Jan 2024 09:50:00 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Please verify your account within 24 hours to avoid interruption.

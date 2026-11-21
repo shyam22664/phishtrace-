@@ -1,0 +1,32 @@
+From: "Examplebank Statements" <statements@examplebank.com>
+To: analyst@example.org
+Subject: Statement follow-up
+Date: Wed, 24 Jan 2024 11:50:00 +0000
+Message-ID: <sample18@examplebank.com>
+Return-Path: <bounce@examplebank.com>
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=statements@examplebank.com; dkim=pass header.d=examplebank.com;
+ dmarc=none header.from=examplebank.com
+Received: from mail.examplebank.com (mail.examplebank.com [203.0.113.34]) by
+ mx.example.org with ESMTP; Wed, 24 Jan 2024 11:50:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_PhishTrace_p"
+
+--=_PhishTrace_p
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Action required: verify your account details.
+
+--=_PhishTrace_p
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="statement.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyA+PiBlbmRvYmoKMiAwIG9iaiA8PCAv
+VHlwZSAvQW5ub3QgL1N1YnR5cGUgL0xpbmsgL0EgPDwgL1MgL1VSSSAvVVJJIChodHRwczovL2V4
+YW1wbGViYW5rLmV4YW1wbGUvc3RhdGVtZW50KSA+PiA+PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9v
+dCAxIDAgUiA+PgolJUVPRgo=
+
+--=_PhishTrace_p--

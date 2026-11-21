@@ -75,7 +75,10 @@ def generate_rules(result: AnalysisResult) -> list[str]:
             rule = _rule(
                 "sha256",
                 ioc.value,
-                {"selection": {"EventID": 1, "Hashes|contains": ioc.value}, "condition": "selection"},
+                {
+                    "selection": {"EventID": 1, "Hashes|contains": ioc.value},
+                    "condition": "selection",
+                },
                 tags,
                 "high",
             )
@@ -83,7 +86,10 @@ def generate_rules(result: AnalysisResult) -> list[str]:
             rule = _rule(
                 "filename",
                 ioc.value,
-                {"selection": {"EventID": 11, "TargetFilename|endswith": ioc.value}, "condition": "selection"},
+                {
+                    "selection": {"EventID": 11, "TargetFilename|endswith": ioc.value},
+                    "condition": "selection",
+                },
                 tags,
                 "medium",
             )
