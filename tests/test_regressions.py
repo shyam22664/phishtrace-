@@ -235,3 +235,52 @@ def test_bug3_nested_zip_with_risky_content() -> None:
     assert "ATT_ARCHIVE_RISKY_CONTENT" in rule_ids, f"Expected ATT_ARCHIVE_RISKY_CONTENT, got {rule_ids}"
 
 
+def test_bug4_mitigations_do_not_cancel_dangerous_attachments() -> None:
+    """Bug 4: Dangerous attachments from DMARC-pass senders must score >= suspicious."""
+    from email.message import EmailMessage
+    config = load_config()
+
+    # Case 1: Active PDF from DMARC-passing sender
+    pdf_active_bytes = (
+        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /OpenAction 2 0 R >>\nendobj\n"
+        b"2 0 obj\n<< /S /JavaScript /JS (app.alert(1)) >>\nendobj\n"
+        b"trailer\n<< /Root 1 0 R >>\n%%EOF"
+    )
+    msg1 = EmailMessage()
+    msg1["From"] = "sender@example.com"
+    msg1["To"] = "victim@example.com"
+    msg1["Subject"] = "Active PDF"
+    msg1["Authentication-Results"] = (
+        "mx.example.com; dkim=pass (good); spf=pass (mx.example.com: domain of sender@example.com); "
+        "dmarc=pass (p=reject) header.from=example.com"
+    )
+    msg1.set_content("Please see attached PDF.")
+    msg1.add_attachment(pdf_active_bytes, maintype="application", subtype="pdf", filename="document.pdf")
+    res1 = analyze_email(msg1.as_bytes(), "active_pdf.eml", config)
+    assert res1.verdict in {"suspicious", "phishing"}, f"Expected >= suspicious, got {res1.verdict}"
+
+    # Case 2: ISO disguised as PDF (ATT_TYPE_MISMATCH)
+    iso_bytes = b"\x00" * 0x8000 + b"CD001" + b"\x00" * 512
+    msg2 = EmailMessage()
+    msg2["From"] = "sender@example.com"
+    msg2["To"] = "victim@example.com"
+    msg2["Subject"] = "Disguised ISO"
+    msg2["Authentication-Results"] = (
+        "mx.example.com; dkim=pass (good); spf=pass (mx.example.com: domain of sender@example.com); "
+        "dmarc=pass (p=reject) header.from=example.com"
+    )
+    msg2.set_content("Please see attached document.")
+    msg2.add_attachment(iso_bytes, maintype="application", subtype="pdf", filename="invoice.pdf")
+    res2 = analyze_email(msg2.as_bytes(), "iso_pdf.eml", config)
+    assert res2.verdict in {"suspicious", "phishing"}, f"Expected >= suspicious, got {res2.verdict}"
+
+    # Traps 02 (newsletter) and 04 (password reset) must stay legitimate
+    s02 = (SAMPLES_DIR / "sample_02_legit_newsletter.eml").read_bytes()
+    res02 = analyze_email(s02, "sample_02", config)
+    assert res02.verdict == "legitimate", f"Trap 02 must stay legitimate, got {res02.verdict}"
+
+    s04 = (SAMPLES_DIR / "sample_04_legit_password_reset.eml").read_bytes()
+    res04 = analyze_email(s04, "sample_04", config)
+    assert res04.verdict == "legitimate", f"Trap 04 must stay legitimate, got {res04.verdict}"
+
+
