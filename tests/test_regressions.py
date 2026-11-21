@@ -57,3 +57,67 @@ def test_bug1_obfuscated_ips_canonicalized_and_private_filtered() -> None:
     # Since 192.168.1.1 is private, it must produce no hunt query
     queries = generate(result, config)["queries"]
     assert not any("192.168.1.1" in q["query"] for q in queries)
+
+
+def _make_nested_email(depth: int, auth_pass: bool = True) -> bytes:
+    from email.message import EmailMessage
+
+    current = EmailMessage()
+    current["From"] = "inner@example.com"
+    current["To"] = "recipient@example.com"
+    current["Subject"] = "Nested memo"
+    current.set_content("Please find the meeting notes attached.\r\n")
+
+    for i in range(depth):
+        msg = EmailMessage()
+        if i == depth - 1 and auth_pass:
+            msg["Authentication-Results"] = (
+                "mx.example.com; dkim=pass (good); spf=pass (mx.example.com: domain of sender@example.com); "
+                "dmarc=pass (p=reject) header.from=example.com"
+            )
+            msg["From"] = "sender@example.com"
+        else:
+            msg["From"] = f"forwarder{i}@example.com"
+        msg["To"] = "victim@example.com"
+        msg["Subject"] = f"Fwd: memo level {i}"
+        msg.set_content(f"Forwarded level {i}")
+        msg.add_attachment(current)
+        current = msg
+    return current.as_bytes()
+
+
+def test_bug2_nested_benign_email() -> None:
+    """Bug 2: Benign email forwarded 5 times with DMARC pass at top level must score legitimate."""
+    config = load_config()
+    raw = _make_nested_email(5, auth_pass=True)
+    result = analyze_email(raw, "nested_5.eml", config)
+    assert result.verdict == "legitimate", f"Expected legitimate, got {result.verdict} with score {result.score}"
+
+
+def test_bug2_nested_8_deep() -> None:
+    """Bug 2: Benign email nested 8 deep should be legitimate or suspicious, never phishing (score <= 3)."""
+    config = load_config()
+    raw = _make_nested_email(8, auth_pass=True)
+    result = analyze_email(raw, "nested_8.eml", config)
+    assert result.verdict != "phishing", f"Expected legitimate or suspicious, got {result.verdict} with score {result.score}"
+    assert result.score <= 3, f"Expected score <= 3, got {result.score}"
+
+
+def test_bug2_sample_15_stays_phishing() -> None:
+    """Bug 2: Sample 15 must remain phishing."""
+    config = load_config()
+    sample_15_path = SAMPLES_DIR / "sample_15_phish_nested_forward.eml"
+    raw_15 = sample_15_path.read_bytes()
+    result_15 = analyze_email(raw_15, "sample_15", config)
+    assert result_15.verdict == "phishing"
+
+
+def test_bug2_prefix_no_repetitions() -> None:
+    """Bug 2: Nested finding prefixes must not repeat (e.g. nested:1: nested:1:)."""
+    config = load_config()
+    raw = _make_nested_email(3, auth_pass=True)
+    result = analyze_email(raw, "nested_3.eml", config)
+    for finding in result.findings:
+        assert "nested:1: nested:1:" not in finding.detail
+        assert "nested:2: nested:2:" not in finding.detail
+

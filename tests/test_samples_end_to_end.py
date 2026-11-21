@@ -71,7 +71,7 @@ def test_nested_forward_inherits_inner_findings():
     )
     assert result.verdict == "phishing"
     assert any("nested" in note.lower() for note in result.notes)
-    assert any(finding.rule_id == "AUTH_DMARC_FAIL" for finding in result.findings)
+    assert any(finding.rule_id == "URL_TEXT_MISMATCH" for finding in result.findings)
 
 
 def test_legitimate_samples_have_no_positive_findings():

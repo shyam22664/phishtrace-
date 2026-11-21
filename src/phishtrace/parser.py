@@ -34,8 +34,10 @@ class ParsedEmail:
     html: str = ""
     attachments: list[RawAttachment] = field(default_factory=list)
     nested: list["ParsedEmail"] = field(default_factory=list)
-    notes: list[str] = field(default_factory=list)
     source_name: str = ""
+    depth: int = 0
+    nesting_depth_exceeded: bool = False
+    notes: list[str] = field(default_factory=list)
 
 
 def _decode_text(part: Message) -> str:
@@ -74,6 +76,7 @@ def _walk(part: Message, config: Config, target: ParsedEmail, depth: int) -> Non
         nested_depth = depth + 1
         if nested_depth > max_depth:
             target.notes.append(f"nested:<{nested_depth}>: nesting limit reached; not parsed")
+            target.nesting_depth_exceeded = True
             return
         payload = part.get_payload()
         messages = payload if isinstance(payload, list) else [payload]
@@ -136,7 +139,7 @@ def parse_email(
     depth: int = 0,
 ) -> ParsedEmail:
     """Parse raw RFC 822 bytes into a :class:`ParsedEmail` without raising."""
-    parsed = ParsedEmail(raw=raw, msg=None, source_name=source_name)
+    parsed = ParsedEmail(raw=raw, msg=None, source_name=source_name, depth=depth)
     size_limit = config.limit("email_max_bytes", 26_214_400)
     if len(raw) > size_limit:
         parsed.notes.append(

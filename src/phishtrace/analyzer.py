@@ -82,20 +82,24 @@ def _merge_nested(
     if not parsed.nested:
         return
     notes: list[str] = []
-    for index, child in enumerate(parsed.nested, start=1):
-        prefix = f"nested:{index}: "
+    for child in parsed.nested:
+        child_depth = getattr(child, "depth", 1) or 1
+        prefix = f"nested:{child_depth}: "
         child_result = analyse_parsed(child, config, enrich)
-        result.findings.extend(
-            replace(finding, detail=prefix + finding.detail) for finding in child_result.findings
-        )
+        for finding in child_result.findings:
+            if finding.detail.startswith("nested:"):
+                result.findings.append(finding)
+            else:
+                result.findings.append(replace(finding, detail=prefix + finding.detail))
         result.iocs.extend(child_result.iocs)
         result.urls.extend(child_result.urls)
         result.attachments.extend(child_result.attachments)
         result.enrichment.update(child_result.enrichment)
         notes.append(prefix + f"analysed forwarded message ({child.source_name or 'inline'})")
-        notes.extend(prefix + note for note in child_result.notes)
+        notes.extend(child_result.notes)
     result.notes.extend(notes)
     summary = scoring.summarise_findings(result.findings, config)
+    result.findings = summary["findings"]
     result.score = int(summary["score"])
     result.verdict = str(summary["verdict"])
     result.mitre = mitre.collect(result.findings)
@@ -126,7 +130,10 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
         else:
             notes.append("VirusTotal enrichment skipped: VT_API_KEY is not set")
 
+    depth = getattr(parsed, "depth", 0) or 0
     signals: dict[str, Any] = {
+        "depth": depth,
+        "is_nested": depth > 0,
         "auth": header_info["auth"],
         "alignment": header_info["alignment"],
         "reply_to": header_info["reply_to"],
@@ -143,6 +150,16 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
         "enrichment": enrichment_results,
     }
     scored = scoring.evaluate_signals(signals, config)
+
+    if getattr(parsed, "nesting_depth_exceeded", False):
+        scored["findings"].append(
+            scoring.make_finding(
+                config,
+                "PARSE_NESTING_DEPTH",
+                "MIME nesting depth limit (5) exceeded; deliberate deep nesting is an evasion technique",
+            )
+        )
+        scored = scoring.summarise_findings(scored["findings"], config)
 
     display_urls: list[dict[str, Any]] = [
         {**item, "source": "body"} for item in url_analysis["normalized"]

@@ -9,6 +9,18 @@ thresholds:
 score_display_cap: 10
 mitigation_cap: -2
 
+verdict_floor:
+  - ATT_PDF_ACTIVE
+  - ATT_MACRO_AUTOEXEC
+  - ATT_MACRO_PRESENT
+  - ATT_DOUBLE_EXT
+  - ATT_TYPE_MISMATCH
+  - ATT_HTML_CRED_FORM
+  - ATT_ARCHIVE_RISKY_CONTENT
+  - ATT_ENCRYPTED_ARCHIVE
+  - URL_USERINFO_TRICK
+  - ATT_FILENAME_SPOOF
+
 rules:
   AUTH_SPF_FAIL:
     points: 2
@@ -185,6 +197,31 @@ rules:
     severity: info
     mitre: []
     description: Every extracted link uses the sender's registered domain.
+  PARSE_NESTING_DEPTH:
+    points: 1
+    severity: low
+    mitre: [T1027]
+    description: Message exceeds maximum nesting depth, indicating possible evasion.
+  ATT_ARCHIVE_RISKY_CONTENT:
+    points: 3
+    severity: high
+    mitre: [T1204.002, T1036.007]
+    description: Archive contains executable, script or double-extension entry.
+  ATT_ARCHIVE_UNINSPECTABLE:
+    points: 2
+    severity: medium
+    mitre: [T1027]
+    description: RAR or 7z attachment contents cannot be listed.
+  ATT_ARCHIVE_BOMB:
+    points: 2
+    severity: medium
+    mitre: [T1027]
+    description: Zip bomb limits tripped for attachment.
+  ATT_FILENAME_SPOOF:
+    points: 3
+    severity: high
+    mitre: [T1036.002]
+    description: Attachment filename uses bidi control, zero-width characters or extension spoofing.
 
 # Protected brands used for display-name and look-alike checks.
 brands:

@@ -51,6 +51,11 @@ RULE_IDS = [
     "MIT_DMARC_ALIGNED_PASS",
     "MIT_LIST_UNSUBSCRIBE",
     "MIT_ALL_LINKS_SENDER_DOMAIN",
+    "PARSE_NESTING_DEPTH",
+    "ATT_ARCHIVE_RISKY_CONTENT",
+    "ATT_ARCHIVE_UNINSPECTABLE",
+    "ATT_ARCHIVE_BOMB",
+    "ATT_FILENAME_SPOOF",
 ]
 
 _DEFAULT_POINTS = {
@@ -89,6 +94,11 @@ _DEFAULT_POINTS = {
     "MIT_DMARC_ALIGNED_PASS": -1,
     "MIT_LIST_UNSUBSCRIBE": -1,
     "MIT_ALL_LINKS_SENDER_DOMAIN": -1,
+    "PARSE_NESTING_DEPTH": 1,
+    "ATT_ARCHIVE_RISKY_CONTENT": 3,
+    "ATT_ARCHIVE_UNINSPECTABLE": 2,
+    "ATT_ARCHIVE_BOMB": 2,
+    "ATT_FILENAME_SPOOF": 3,
 }
 
 _SEVERITY = {
@@ -123,6 +133,11 @@ _SEVERITY = {
     "ATT_HTML_CRED_FORM": "high",
     "ATT_HTML_OBFUSCATED_JS": "medium",
     "ENRICH_KNOWN_MALICIOUS": "high",
+    "PARSE_NESTING_DEPTH": "low",
+    "ATT_ARCHIVE_RISKY_CONTENT": "high",
+    "ATT_ARCHIVE_UNINSPECTABLE": "medium",
+    "ATT_ARCHIVE_BOMB": "medium",
+    "ATT_FILENAME_SPOOF": "high",
 }
 
 DEFAULT_RULES: dict[str, dict[str, Any]] = {
@@ -256,10 +271,24 @@ DEFAULT_CREDENTIAL = [
 
 DEFAULT_PASSWORD_WORDS = ["password", "passcode", "pwd", "passphrase"]
 
+DEFAULT_VERDICT_FLOOR = [
+    "ATT_PDF_ACTIVE",
+    "ATT_MACRO_AUTOEXEC",
+    "ATT_MACRO_PRESENT",
+    "ATT_DOUBLE_EXT",
+    "ATT_TYPE_MISMATCH",
+    "ATT_HTML_CRED_FORM",
+    "ATT_ARCHIVE_RISKY_CONTENT",
+    "ATT_ENCRYPTED_ARCHIVE",
+    "URL_USERINFO_TRICK",
+    "ATT_FILENAME_SPOOF",
+]
+
 DEFAULT_SCORING: dict[str, Any] = {
     "thresholds": {"legitimate_max": 2, "suspicious_max": 5},
     "score_display_cap": 10,
     "mitigation_cap": -2,
+    "verdict_floor": DEFAULT_VERDICT_FLOOR,
     "rules": DEFAULT_RULES,
     "brands": DEFAULT_BRANDS,
     "shorteners": DEFAULT_SHORTENERS,
@@ -390,6 +419,11 @@ class Config:
     def password_keywords(self) -> list[str]:
         """Return password keywords used for encrypted attachments."""
         return list(self.scoring.get("password_keywords", []))
+
+    @property
+    def verdict_floor(self) -> list[str]:
+        """Return the list of rule IDs that force verdict >= suspicious."""
+        return list(self.scoring.get("verdict_floor", DEFAULT_VERDICT_FLOOR))
 
     def rule(self, rule_id: str) -> dict[str, Any]:
         """Return metadata for ``rule_id`` merged with defaults."""

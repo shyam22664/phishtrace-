@@ -1,7 +1,7 @@
 """Explainable, rule-based scoring with visible mitigating factors."""
 
-from __future__ import annotations
-
+import re
+from dataclasses import replace
 from typing import Any
 
 from .config import Config
@@ -93,16 +93,18 @@ def _score_identity(signals: dict[str, Any], config: Config) -> list[Finding]:
                 f"differs from From domain {reply_to.get('from_domain')}",
             )
         )
-    return_path = signals.get("return_path", {})
-    if return_path.get("mismatch"):
-        findings.append(
-            make_finding(
-                config,
-                "ID_RETURNPATH_MISMATCH",
-                f"Return-Path domain {return_path.get('return_path_domain')} differs from "
-                f"From domain {return_path.get('from_domain')}",
+    is_nested = signals.get("is_nested", False)
+    if not is_nested:
+        return_path = signals.get("return_path", {})
+        if return_path.get("mismatch"):
+            findings.append(
+                make_finding(
+                    config,
+                    "ID_RETURNPATH_MISMATCH",
+                    f"Return-Path domain {return_path.get('return_path_domain')} differs from "
+                    f"From domain {return_path.get('from_domain')}",
+                )
             )
-        )
     display = signals.get("display_name", {})
     if display.get("spoofed"):
         findings.append(
@@ -119,16 +121,17 @@ def _score_identity(signals: dict[str, Any], config: Config) -> list[Finding]:
                 f"({lookalike.get('method', 'look-alike')})",
             )
         )
-    misc = signals.get("misc", {})
-    if misc.get("message_id_mismatch"):
-        findings.append(
-            make_finding(
-                config,
-                "ID_MSGID_MISMATCH",
-                f"Message-ID domain {misc.get('message_id_domain')} differs from From domain "
-                f"{misc.get('from_registered')}",
+    if not is_nested:
+        misc = signals.get("misc", {})
+        if misc.get("message_id_mismatch"):
+            findings.append(
+                make_finding(
+                    config,
+                    "ID_MSGID_MISMATCH",
+                    f"Message-ID domain {misc.get('message_id_domain')} differs from From domain "
+                    f"{misc.get('from_registered')}",
+                )
             )
-        )
     return findings
 
 
@@ -419,26 +422,74 @@ def _score_mitigations(signals: dict[str, Any], config: Config) -> list[Finding]
 
 def summarise_findings(findings: list[Finding], config: Config) -> dict[str, Any]:
     """Recompute the score and verdict from a (possibly merged) finding list."""
-    positive = sum(finding.points for finding in findings if finding.points > 0)
-    negative = sum(finding.points for finding in findings if finding.points < 0)
+    rule_counts: dict[str, int] = {}
+    adjusted_findings: list[Finding] = []
+
+    for f in findings:
+        rid = f.rule_id
+        if f.points <= 0:
+            adjusted_findings.append(f)
+            continue
+        is_att_rule = rid.startswith("ATT_")
+        count = rule_counts.get(rid, 0)
+        max_allowed = 2 if is_att_rule else 1
+
+        if count < max_allowed:
+            rule_counts[rid] = count + 1
+            adjusted_findings.append(f)
+        else:
+            detail = f.detail
+            if "(also seen" not in detail and "nested:" in detail:
+                match = re.search(r"nested:\d+", detail)
+                loc = match.group(0) if match else "nested"
+                detail = f"{detail} (also seen at {loc})"
+            adjusted_findings.append(replace(f, points=0, detail=detail))
+
+    verdict_floor_rules = set(getattr(config, "verdict_floor", []))
+    has_verdict_floor = any(
+        f.rule_id in verdict_floor_rules and f.points > 0 for f in adjusted_findings
+    )
+    floor_rule = next(
+        (f.rule_id for f in adjusted_findings if f.rule_id in verdict_floor_rules and f.points > 0),
+        None,
+    )
+
+    positive = sum(f.points for f in adjusted_findings if f.points > 0)
+    negative = sum(f.points for f in adjusted_findings if f.points < 0)
     mitigation_cap = int(config.scoring.get("mitigation_cap", -2))
-    applied_negative = max(negative, mitigation_cap)
+
+    if has_verdict_floor:
+        applied_negative = 0
+    else:
+        applied_negative = max(negative, mitigation_cap)
+
     raw_score = max(0, positive + applied_negative)
+    verdict = verdict_for(raw_score, config)
+    floor_note = ""
+
+    if has_verdict_floor and verdict == "legitimate":
+        verdict = "suspicious"
+        floor_note = f"Verdict raised to SUSPICIOUS by rule {floor_rule} regardless of mitigations."
+
     return {
-        "findings": findings,
+        "findings": adjusted_findings,
         "score": raw_score,
-        "verdict": verdict_for(raw_score, config),
+        "verdict": verdict,
+        "floor_note": floor_note,
     }
 
 
 def evaluate_signals(signals: dict[str, Any], config: Config) -> dict[str, Any]:
     """Score all signals, apply the mitigation cap and return findings plus verdict."""
     findings: list[Finding] = []
-    findings.extend(_score_auth(signals, config))
+    is_nested = signals.get("is_nested", False) or signals.get("depth", 0) > 0
+    if not is_nested:
+        findings.extend(_score_auth(signals, config))
     findings.extend(_score_identity(signals, config))
     findings.extend(_score_urls(signals, config))
     findings.extend(_score_body(signals, config))
     findings.extend(_score_attachments(signals, config))
     findings.extend(_score_enrichment(signals, config))
-    findings.extend(_score_mitigations(signals, config))
+    if not is_nested:
+        findings.extend(_score_mitigations(signals, config))
     return summarise_findings(findings, config)
