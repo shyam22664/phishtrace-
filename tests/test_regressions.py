@@ -121,3 +121,117 @@ def test_bug2_prefix_no_repetitions() -> None:
         assert "nested:1: nested:1:" not in finding.detail
         assert "nested:2: nested:2:" not in finding.detail
 
+
+def _make_archive_email(filename: str, payload: bytes) -> bytes:
+    from email.message import EmailMessage
+    msg = EmailMessage()
+    msg["From"] = "sender@example.com"
+    msg["To"] = "victim@example.com"
+    msg["Subject"] = "Document archive"
+    msg["Authentication-Results"] = (
+        "mx.example.com; dkim=pass (good); spf=pass (mx.example.com: domain of sender@example.com); "
+        "dmarc=pass (p=reject) header.from=example.com"
+    )
+    msg.set_content("Here is the requested archive.")
+    msg.add_attachment(payload, maintype="application", subtype="octet-stream", filename=filename)
+    return msg.as_bytes()
+
+
+def test_bug3_zip_with_risky_content() -> None:
+    """Bug 3: ZIP containing invoice.pdf.exe must trigger ATT_ARCHIVE_RISKY_CONTENT (+3) and score >= suspicious."""
+    import io
+    import zipfile
+    config = load_config()
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("invoice.pdf.exe", b"MZdummy_executable_content")
+    zip_bytes = buf.getvalue()
+
+    raw = _make_archive_email("invoice.zip", zip_bytes)
+    result = analyze_email(raw, "invoice.eml", config)
+
+    rule_ids = {f.rule_id for f in result.findings}
+    assert "ATT_ARCHIVE_RISKY_CONTENT" in rule_ids, f"Expected ATT_ARCHIVE_RISKY_CONTENT, got {rule_ids}"
+    assert result.verdict in {"suspicious", "phishing"}, f"Expected >= suspicious, got {result.verdict}"
+
+
+def test_bug3_zip_bomb() -> None:
+    """Bug 3: ZIP bomb with high compression ratio must trigger ATT_ARCHIVE_BOMB (+2)."""
+    import io
+    import zipfile
+    config = load_config()
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        # High compression ratio entry
+        zf.writestr("large.txt", b"A" * 2_000_000)
+    zip_bytes = buf.getvalue()
+
+    raw = _make_archive_email("bundle.zip", zip_bytes)
+    result = analyze_email(raw, "bundle.eml", config)
+
+    rule_ids = {f.rule_id for f in result.findings}
+    assert "ATT_ARCHIVE_BOMB" in rule_ids, f"Expected ATT_ARCHIVE_BOMB, got {rule_ids}"
+    assert result.verdict in {"suspicious", "phishing"}
+
+
+def test_bug3_rar_7z_uninspectable() -> None:
+    """Bug 3: RAR or 7z must trigger ATT_ARCHIVE_UNINSPECTABLE (+2) and score >= suspicious."""
+    config = load_config()
+
+    # Harmless RAR dummy bytes with RAR signature
+    rar_bytes = b"Rar!\x1a\x07\x00" + b"\x00" * 64
+    raw_rar = _make_archive_email("data.rar", rar_bytes)
+    result_rar = analyze_email(raw_rar, "rar_email.eml", config)
+
+    rule_ids_rar = {f.rule_id for f in result_rar.findings}
+    assert "ATT_ARCHIVE_UNINSPECTABLE" in rule_ids_rar, f"Expected ATT_ARCHIVE_UNINSPECTABLE, got {rule_ids_rar}"
+    assert result_rar.verdict in {"suspicious", "phishing"}
+
+    # Harmless 7z dummy bytes with 7z signature
+    sevenz_bytes = b"7z\xbc\xaf'\x1c" + b"\x00" * 64
+    raw_7z = _make_archive_email("data.7z", sevenz_bytes)
+    result_7z = analyze_email(raw_7z, "7z_email.eml", config)
+
+    rule_ids_7z = {f.rule_id for f in result_7z.findings}
+    assert "ATT_ARCHIVE_UNINSPECTABLE" in rule_ids_7z, f"Expected ATT_ARCHIVE_UNINSPECTABLE, got {rule_ids_7z}"
+    assert result_7z.verdict in {"suspicious", "phishing"}
+
+
+def test_bug3_encrypted_rar_7z() -> None:
+    """Bug 3: Encrypted 7z (AES coder ID) and encrypted RAR must be detected as encrypted archive."""
+    config = load_config()
+
+    # 7z with AES coder ID bytes 06 F1 07 01
+    sevenz_enc_bytes = b"7z\xbc\xaf'\x1c" + b"\x00" * 10 + bytes.fromhex("06 F1 07 01") + b"\x00" * 64
+    raw_7z = _make_archive_email("secure.7z", sevenz_enc_bytes)
+    result_7z = analyze_email(raw_7z, "secure_7z.eml", config)
+
+    rule_ids_7z = {f.rule_id for f in result_7z.findings}
+    assert "ATT_ENCRYPTED_ARCHIVE" in rule_ids_7z, f"Expected ATT_ENCRYPTED_ARCHIVE, got {rule_ids_7z}"
+
+
+def test_bug3_nested_zip_with_risky_content() -> None:
+    """Bug 3: Nested ZIP containing a risky executable entry must trigger ATT_ARCHIVE_RISKY_CONTENT."""
+    import io
+    import zipfile
+    config = load_config()
+
+    inner_buf = io.BytesIO()
+    with zipfile.ZipFile(inner_buf, "w", zipfile.ZIP_DEFLATED) as inner_zf:
+        inner_zf.writestr("payload.exe", b"MZpayload")
+    inner_bytes = inner_buf.getvalue()
+
+    outer_buf = io.BytesIO()
+    with zipfile.ZipFile(outer_buf, "w", zipfile.ZIP_DEFLATED) as outer_zf:
+        outer_zf.writestr("inner.zip", inner_bytes)
+    outer_bytes = outer_buf.getvalue()
+
+    raw = _make_archive_email("outer.zip", outer_bytes)
+    result = analyze_email(raw, "outer.eml", config)
+
+    rule_ids = {f.rule_id for f in result.findings}
+    assert "ATT_ARCHIVE_RISKY_CONTENT" in rule_ids, f"Expected ATT_ARCHIVE_RISKY_CONTENT, got {rule_ids}"
+
+

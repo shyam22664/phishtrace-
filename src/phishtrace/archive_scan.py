@@ -90,6 +90,19 @@ def scan_zip(data: bytes, config: Config) -> dict[str, Any]:
             if flags:
                 result["risky_entries"].append(info.filename)
 
+            # One level nested ZIP / JAR inspection
+            lower_name = info.filename.lower()
+            if lower_name.endswith((".zip", ".jar")) and info.file_size <= 10_000_000 and not encrypted:
+                try:
+                    inner_bytes = archive.read(info.filename)
+                    with zipfile.ZipFile(io.BytesIO(inner_bytes)) as inner_zf:
+                        for inner_info in inner_zf.infolist():
+                            inner_flags = _entry_flags(inner_info.filename, config)
+                            if inner_flags:
+                                result["risky_entries"].append(f"{info.filename}->{inner_info.filename}")
+                except Exception:
+                    pass
+
     if uncompressed_total > max_uncompressed:
         result["zip_bomb"] = True
         result["notes"].append("archive expands beyond the configured size limit")
@@ -99,17 +112,45 @@ def scan_zip(data: bytes, config: Config) -> dict[str, Any]:
     return result
 
 
+def _is_rar_encrypted(data: bytes) -> bool:
+    """Best-effort encryption detection for RAR4 and RAR5 without third-party libraries."""
+    if data.startswith(b"Rar!\x1a\x07\x00"):  # RAR4
+        # File header block flags: bit 0x0080 indicates encryption
+        for i in range(7, min(len(data) - 5, 4096)):
+            if data[i] in (0x73, 0x74):  # MAIN_HEAD or FILE_HEAD
+                flags = int.from_bytes(data[i + 1 : i + 3], "little")
+                if flags & 0x0080:
+                    return True
+    elif data.startswith(b"Rar!\x1a\x07\x01\x00"):  # RAR5
+        # Archive encryption header block type is 4
+        if b"\x04" in data[8 : min(len(data), 65536)]:
+            return True
+    return False
+
+
+def _is_7z_encrypted(data: bytes) -> bool:
+    """Best-effort encryption detection for 7-Zip by searching for AES coder ID bytes."""
+    # 7z AES coder ID bytes: 06 F1 07 01
+    return bytes.fromhex("06 F1 07 01") in data[:65536]
+
+
 def scan_archive(data: bytes, config: Config) -> dict[str, Any]:
     """Inspect an archive by format; RAR/7z contents are never extracted."""
     detected = detect_type(data)
     if detected == "zip":
         return scan_zip(data, config)
     if detected in {"rar", "7z"}:
+        encrypted = False
+        if detected == "rar":
+            encrypted = _is_rar_encrypted(data)
+        elif detected == "7z":
+            encrypted = _is_7z_encrypted(data)
         return {
             "format": detected,
             "entries": [],
             "entry_count": 0,
-            "encrypted": False,
+            "encrypted": encrypted,
+            "uninspectable": True,
             "risky_entries": [],
             "total_uncompressed": 0,
             "compression_ratio": 0.0,
@@ -124,6 +165,7 @@ def scan_archive(data: bytes, config: Config) -> dict[str, Any]:
         "entries": [],
         "entry_count": 0,
         "encrypted": False,
+        "uninspectable": False,
         "risky_entries": [],
         "total_uncompressed": 0,
         "compression_ratio": 0.0,

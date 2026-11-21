@@ -225,6 +225,9 @@ def _attachment_collections(
         "macro_present": [],
         "html_form": [],
         "html_obfuscated": [],
+        "archive_risky": [],
+        "archive_uninspectable": [],
+        "archive_bomb": [],
     }
     for info in infos:
         name = info.filename
@@ -243,8 +246,21 @@ def _attachment_collections(
                 groups["pdf_uri"].append(name)
 
         archive = info.details.get("archive")
-        if isinstance(archive, dict) and archive.get("encrypted"):
-            groups["encrypted"].append(name)
+        if isinstance(archive, dict):
+            if archive.get("encrypted") or "encrypted" in info.flags:
+                groups["encrypted"].append(name)
+            if archive.get("risky_entries") or "archive_risky" in info.flags:
+                groups["archive_risky"].append(name)
+            if archive.get("uninspectable") or "archive_uninspectable" in info.flags:
+                groups["archive_uninspectable"].append(name)
+            if archive.get("zip_bomb") or "archive_bomb" in info.flags:
+                groups["archive_bomb"].append(name)
+        elif "archive_risky" in info.flags:
+            groups["archive_risky"].append(name)
+        elif "archive_uninspectable" in info.flags:
+            groups["archive_uninspectable"].append(name)
+        elif "archive_bomb" in info.flags:
+            groups["archive_bomb"].append(name)
 
         office = info.details.get("office")
         if isinstance(office, dict):
@@ -360,6 +376,30 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
                 config,
                 "BODY_PASSWORD_FOR_ATTACHMENT",
                 f"body supplies '{password_phrase}' and an encrypted attachment is present",
+            )
+        )
+    if groups["archive_risky"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATT_ARCHIVE_RISKY_CONTENT",
+                f"archive contains executable or script content: {names(groups['archive_risky'])}",
+            )
+        )
+    if groups["archive_uninspectable"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATT_ARCHIVE_UNINSPECTABLE",
+                f"archive contents cannot be inspected without extra tools: {names(groups['archive_uninspectable'])}",
+            )
+        )
+    if groups["archive_bomb"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATT_ARCHIVE_BOMB",
+                f"archive decompression limits exceeded (zip bomb): {names(groups['archive_bomb'])}",
             )
         )
     return findings

@@ -127,6 +127,12 @@ def analyse_attachment(raw: RawAttachment, config: Config) -> AttachmentInfo:
             details["archive"] = archive_details
             if archive_details.get("encrypted"):
                 flags.append("encrypted")
+            if archive_details.get("risky_entries"):
+                flags.append("archive_risky")
+            if archive_details.get("uninspectable"):
+                flags.append("archive_uninspectable")
+            if archive_details.get("zip_bomb"):
+                flags.append("archive_bomb")
         elif detected in {"docx", "xlsx", "pptx", "ole2"}:
             details["office"] = office_scan.scan_office(payload, raw.filename)
             if details["office"]["macros"]:
