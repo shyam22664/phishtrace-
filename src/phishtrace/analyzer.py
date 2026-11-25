@@ -26,7 +26,7 @@ from .config import Config
 from .models import AnalysisResult
 from .parser import ParsedEmail, parse_email
 
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}")
 
 
 def _html_to_text(html: str) -> str:
