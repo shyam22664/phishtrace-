@@ -155,6 +155,32 @@ def _ioc_candidates(
     return candidates
 
 
+def _merge_attachment_urls(
+    url_analysis: dict[str, Any],
+    attachment_result: dict[str, Any],
+    sender_domain: str,
+    config: Config,
+) -> None:
+    """Normalise links found inside attachments and add them to the body URL analysis."""
+    normalized = url_analysis["normalized"]
+    for item in normalized:
+        item.setdefault("source", "body")
+    seen = {item.get("raw") for item in normalized}
+    for url, filenames in attachment_result.get("extracted_url_sources", {}).items():
+        if url in seen:
+            continue
+        seen.add(url)
+        entry = urls.normalize_url(url, config).to_dict()
+        entry["source"] = "attachment:" + ", ".join(sorted(filenames))
+        normalized.append(entry)
+    sender_registered = url_analysis.get("sender_registered", "")
+    link_domains = [item["registered"] for item in normalized if item.get("registered")]
+    url_analysis["domain_differs_sender"] = bool(sender_registered) and any(
+        d != sender_registered for d in link_domains)
+    url_analysis["all_links_sender_domain"] = bool(sender_registered and link_domains) and all(
+        d == sender_registered for d in link_domains)
+
+
 def _merge_nested(
     result: AnalysisResult, parsed: ParsedEmail, config: Config, enrich: bool
 ) -> None:
@@ -194,6 +220,7 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
 
     url_analysis = urls.analyse_urls(parsed.text, parsed.html, sender_domain, config)
     attachment_result = analyse_attachments(parsed.attachments, config)
+    _merge_attachment_urls(url_analysis, attachment_result, sender_domain, config)
     body_html = html_scan.analyse_html(parsed.html)
     password_phrase = archive_scan.find_password_in_body(body_text, config)
 
@@ -246,16 +273,7 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
         )
         scored = scoring.summarise_findings(scored["findings"], config)
 
-    display_urls: list[dict[str, Any]] = [
-        {**item, "source": "body"} for item in url_analysis["normalized"]
-    ]
-    url_sources = attachment_result.get("extracted_url_sources", {})
-    for embedded in attachment_result["extracted_urls"]:
-        normalized = urls.normalize_url(embedded, config)
-        source_filenames = url_sources.get(embedded, [])
-        display_urls.append(
-            {**normalized.to_dict(), "source": "attachment", "attachment_sources": source_filenames}
-        )
+    display_urls = [dict(item) for item in url_analysis["normalized"]]
 
     result = AnalysisResult(
         source_name=parsed.source_name,

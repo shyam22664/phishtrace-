@@ -163,15 +163,13 @@ def _score_urls(signals: dict[str, Any], config: Config) -> list[Finding]:
     normalized = analysis.get("normalized", [])
 
     for flag, rule_id in _URL_FLAG_RULES.items():
-        matching = [item.get("raw", "") for item in normalized if flag in item.get("flags", [])]
+        matching = [item for item in normalized if flag in item.get("flags", [])]
         if matching:
-            findings.append(
-                make_finding(
-                    config,
-                    rule_id,
-                    f"{_URL_FLAG_TEXT[flag]}: {matching[0]}",
-                )
-            )
+            first = matching[0]
+            origin = str(first.get("source", "body"))
+            where = f" (found inside {origin.split(':', 1)[1]})" if origin.startswith("attachment:") else ""
+            findings.append(make_finding(config, rule_id,
+                f"{_URL_FLAG_TEXT[flag]}: {first.get('raw', '')}{where}"))
 
     mismatches = analysis.get("mismatches", [])
     if mismatches:
