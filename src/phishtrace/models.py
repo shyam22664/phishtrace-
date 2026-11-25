@@ -91,6 +91,7 @@ class AnalysisResult:
             "iocs": [i.to_dict() for i in self.iocs],
             "findings": [f.to_dict() for f in self.findings],
             "score": self.score,
+            "raw_score": self.score,
             "verdict": self.verdict,
             "mitre": self.mitre,
             "splunk_queries": self.splunk_queries,

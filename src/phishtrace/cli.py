@@ -149,6 +149,12 @@ def _run_analyze(args: argparse.Namespace) -> int:
 
         if result.verdict == "phishing":
             exit_code = 2
+        elif result.verdict == "inconclusive" and exit_code == 0:
+            exit_code = 3
+
+    if not results:
+        print(f"No .eml files found at {args.path}", file=sys.stderr)
+        return 1
 
     if len(results) > 1 and args.format == "console":
         _print_batch_summary(results)

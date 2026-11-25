@@ -28,6 +28,15 @@ from .parser import ParsedEmail, parse_email
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}")
 
+_HEADER_FIELD_RE = re.compile(
+    rb"^(?:From|To|Subject|Date|Received|Message-ID|MIME-Version|Content-Type|Return-Path):",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _looks_like_email(raw: bytes) -> bool:
+    return bool(raw and _HEADER_FIELD_RE.search(raw[:65536]))
+
 
 def _html_to_text(html: str) -> str:
     """Strip tags from HTML for keyword matching without rendering anything."""
@@ -337,5 +346,9 @@ def analyze_email(
     enrich: bool = False,
 ) -> AnalysisResult:
     """Analyse raw RFC 822 bytes and return a complete, explainable result."""
+    if not _looks_like_email(raw):
+        reason = "empty input" if not raw.strip() else "no RFC 822 header fields found"
+        return AnalysisResult(source_name=source_name, verdict="inconclusive",
+                              confidence="low", notes=[f"input could not be analysed: {reason}"])
     parsed = parse_email(raw, config, source_name=source_name)
     return analyse_parsed(parsed, config, enrich=enrich)

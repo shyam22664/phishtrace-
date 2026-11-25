@@ -40,6 +40,8 @@ def md_escape(value: Any) -> str:
 
 def recommended_actions(result: AnalysisResult) -> list[str]:
     """Generate response actions from the verdict and the IOC types present."""
+    if result.verdict == "inconclusive":
+        return ["Input could not be analysed; provide a valid .eml file and re-run."]
     if result.verdict == "legitimate":
         return ["No blocking action required; close as benign after analyst review."]
     actions = ["Remove the email from user mailboxes and notify the recipient."]
