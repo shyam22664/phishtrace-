@@ -41,7 +41,7 @@ def test_phishing_samples_expose_evidence():
         config,
     )
     assert result.verdict == "phishing"
-    assert result.score == 11
+    assert result.score == 14
     rule_ids = {finding.rule_id for finding in result.findings}
     assert {
         "AUTH_SPF_FAIL",

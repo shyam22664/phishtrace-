@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 from .config import Config
 from .domains import is_ip, registered_domain, split_host
+from .headers import check_lookalike_domain
 
 URL_RE = re.compile(r"(?i)\b(?:https?|hxxps?)://[^\s<>\"'\])]+")
 DOMAIN_TEXT_RE = re.compile(r"(?i)\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})\b")
@@ -91,17 +92,11 @@ def _brand_used_as_subdomain(host: str, brands: list[dict[str, Any]]) -> bool:
 
 def _looks_like_brand(host: str, brands: list[dict[str, Any]]) -> bool:
     """True when a URL host imitates a brand without belonging to it."""
-    if not host:
+    if not host or not brands:
         return False
-    for brand_domain in _brand_domain_set(brands):
-        if not brand_domain or len(brand_domain) < 8:
-            continue
-        if host == brand_domain or host.endswith(f".{brand_domain}"):
-            return False  # genuine
-        # Heuristic: brand name appears as a full label in the host
-        if f".{brand_domain}." in f".{host}.":
-            return True
-    return False
+    if check_lookalike_domain(host, brands).get("lookalike"):
+        return True
+    return _brand_used_as_subdomain(host, brands)
 
 
 def extract_urls(text: str, html: str = "") -> list[str]:
@@ -167,7 +162,7 @@ def normalize_url(url: str, config: Config | None = None) -> NormalizedUrl:
         if suffix and suffix.lower() in config.suspicious_tlds:
             flags.append("suspicious_tld")
         # Lookalike brand detection
-        if _looks_like_brand(host, config.brands):
+        if "raw_ip" not in flags and _looks_like_brand(host, config.brands):
             flags.append("lookalike_brand")
     if len([label for label in host.split(".") if label]) > 4:
         flags.append("excessive_subdomains")
