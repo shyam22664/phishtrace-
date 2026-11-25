@@ -88,9 +88,20 @@ def generate(result: AnalysisResult, config: Config) -> dict[str, Any]:
     hashes = _unique_values(result.iocs, "sha256")
     filenames = _unique_values(result.iocs, "filename")
 
+    max_per_type = int(config.settings.get("max_hunt_queries_per_type", 200))
+    domains, ips = domains[:max_per_type], ips[:max_per_type]
+    hashes, filenames = hashes[:max_per_type], filenames[:max_per_type]
+
     queries: list[dict[str, str]] = []
     shorteners = {str(s).lower().strip(".") for s in config.shorteners}
+    shortener_noted = {
+        ioc.value.lower().strip(".")
+        for ioc in result.iocs
+        if ioc.type == "domain" and "shortener" in (getattr(ioc, "note", "") or "").lower()
+    }
     for domain in domains:
+        key = domain.lower().strip(".")
+        is_shortener = key in shorteners or key in shortener_noted
         is_shortener = domain.lower().strip(".") in shorteners or any(
             ioc.value.lower().strip(".") == domain.lower().strip(".")
             and "shortener" in getattr(ioc, "note", "").lower()
