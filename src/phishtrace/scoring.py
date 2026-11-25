@@ -142,6 +142,7 @@ _URL_FLAG_RULES = {
     "shortener": "URL_SHORTENER",
     "suspicious_tld": "URL_SUSPICIOUS_TLD",
     "redirect_param": "URL_REDIRECT_PARAM",
+    "lookalike_brand": "URL_LOOKALIKE_DOMAIN",
 }
 
 _URL_FLAG_TEXT = {
@@ -151,6 +152,7 @@ _URL_FLAG_TEXT = {
     "shortener": "URL uses a known shortener",
     "suspicious_tld": "URL uses a suspicious TLD",
     "redirect_param": "URL contains an encoded redirect parameter",
+    "lookalike_brand": "URL domain imitates a brand",
 }
 
 
@@ -221,6 +223,10 @@ def _attachment_collections(
         "encrypted": [],
         "pdf_active": [],
         "pdf_uri": [],
+        "pdf_text_credential": [],
+        "pdf_embedded_file": [],
+        "pdf_obfuscated": [],
+        "pdf_parse_anomaly": [],
         "macro_autoexec": [],
         "macro_present": [],
         "html_form": [],
@@ -247,6 +253,14 @@ def _attachment_collections(
                 groups["pdf_active"].append(name)
             if pdf.get("uris"):
                 groups["pdf_uri"].append(name)
+            if "pdf_text_credential" in info.flags:
+                groups["pdf_text_credential"].append(name)
+            if "pdf_embedded_file" in info.flags:
+                groups["pdf_embedded_file"].append(name)
+            if "pdf_obfuscated" in info.flags:
+                groups["pdf_obfuscated"].append(name)
+            if "pdf_parse_anomaly" in info.flags:
+                groups["pdf_parse_anomaly"].append(name)
 
         archive = info.details.get("archive")
         if isinstance(archive, dict):
@@ -341,6 +355,38 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
         findings.append(
             make_finding(
                 config, "ATT_PDF_URI", f"PDF with external links: {names(groups['pdf_uri'])}"
+            )
+        )
+    if groups["pdf_text_credential"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATTACHMENT_TEXT_CREDENTIAL",
+                f"PDF text asks the reader to log in or scan a code: {names(groups['pdf_text_credential'])}",
+            )
+        )
+    if groups["pdf_embedded_file"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATTACHMENT_EMBEDDED_FILE",
+                f"PDF contains embedded files: {names(groups['pdf_embedded_file'])}",
+            )
+        )
+    if groups["pdf_obfuscated"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATTACHMENT_OBFUSCATED",
+                f"PDF uses obfuscated names or long filter chains: {names(groups['pdf_obfuscated'])}",
+            )
+        )
+    if groups["pdf_parse_anomaly"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATTACHMENT_PARSE_ANOMALY",
+                f"PDF structure could not be fully parsed: {names(groups['pdf_parse_anomaly'])}",
             )
         )
     if groups["macro_autoexec"]:
@@ -451,16 +497,20 @@ def _score_mitigations(signals: dict[str, Any], config: Config) -> list[Finding]
     auth = signals.get("auth", {})
     alignment = signals.get("alignment", {})
     dmarc_pass = str(auth.get("dmarc", "")).lower() == "pass"
+    auth_trust = signals.get("auth_trust", "unverified")
 
     if dmarc_pass and alignment.get("dmarc_aligned"):
-        findings.append(
-            make_finding(
-                config,
-                "MIT_DMARC_ALIGNED_PASS",
-                "DMARC passed and the authenticated domain is aligned with From",
+        # Only apply DMARC_aligned mitigation if auth was verified by receiving server
+        if auth_trust == "verified":
+            findings.append(
+                make_finding(
+                    config,
+                    "MIT_DMARC_ALIGNED_PASS",
+                    "DMARC passed and the authenticated domain is aligned with From",
+                )
             )
-        )
     if dmarc_pass and signals.get("list_unsubscribe"):
+        # MIT_LIST_UNSUBSCRIBE is a mild positive signal, apply regardless of auth trust
         findings.append(
             make_finding(
                 config,
@@ -470,13 +520,16 @@ def _score_mitigations(signals: dict[str, Any], config: Config) -> list[Finding]
         )
     analysis = signals.get("url_analysis", {})
     if analysis.get("all_links_sender_domain") and analysis.get("normalized"):
-        findings.append(
-            make_finding(
-                config,
-                "MIT_ALL_LINKS_SENDER_DOMAIN",
-                "every extracted link uses the sender's registered domain",
+        # Only apply MIT_ALL_LINKS_SENDER_DOMAIN if auth is verified
+        # This prevents false confidence from forged authentication results
+        if auth_trust == "verified":
+            findings.append(
+                make_finding(
+                    config,
+                    "MIT_ALL_LINKS_SENDER_DOMAIN",
+                    "every extracted link uses the sender's registered domain",
+                )
             )
-        )
     return findings
 
 
@@ -530,6 +583,17 @@ def summarise_findings(findings: list[Finding], config: Config) -> dict[str, Any
     if has_verdict_floor and verdict == "legitimate":
         verdict = "suspicious"
         floor_note = f"Verdict raised to SUSPICIOUS by rule {floor_rule} regardless of mitigations."
+        # Add a finding for the verdict floor
+        adjusted_findings.append(
+            Finding(
+                rule_id="VERDICT_FLOOR",
+                title="Verdict Floor Applied",
+                detail=floor_note,
+                points=0,
+                severity="info",
+                mitre=[],
+            )
+        )
 
     return {
         "findings": adjusted_findings,

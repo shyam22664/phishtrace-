@@ -1,0 +1,50 @@
+From: Accounts <accounts@vendor-corp.example>
+To: user@example.net
+Subject: Invoice 2291
+Date: Wed, 18 Nov 2026 11:06:40 +0000
+Message-ID: <06_CONTROL_clean_invoice_own_domain_link@vendor-corp.example>
+Received: from mail.vendor-corp.example (mail.vendor-corp.example
+ [198.51.100.20]) by mx.receiver.example with ESMTPS id abc123; Sun, 22 Nov
+ 2026 10:00:01 +0000
+Authentication-Results: mx.receiver.example; spf=pass
+ smtp.mailfrom=vendor-corp.example; dkim=pass header.d=vendor-corp.example
+ header.s=sel2026; dmarc=pass (p=REJECT) header.from=vendor-corp.example
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=vendor-corp.example;
+ s=sel2026; h=from:to:subject:date; bh=ZmFrZS1ib2R5LWhhc2g=;
+ b=ZmFrZS1zaWduYXR1cmU=
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============4387873977473003811=="
+
+--===============4387873977473003811==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hi, please find the invoice attached. Thanks.
+
+--===============4387873977473003811==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjMKJb/3ov4KMSAwIG9iago8PCAvUGFnZXMgMyAwIFIgL1R5cGUgL0NhdGFsb2cgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1RpdGxlIChQSElTSFRSQUNFIFRFU1QgRklMRSAtIEhBUk1MRVNT
+KSA+PgplbmRvYmoKMyAwIG9iago8PCAvQ291bnQgMSAvS2lkcyBbIDQgMCBSIF0gL1R5cGUgL1Bh
+Z2VzID4+CmVuZG9iago0IDAgb2JqCjw8IC9Bbm5vdHMgNSAwIFIgL0NvbnRlbnRzIDYgMCBSIC9N
+ZWRpYUJveCBbIDAgMCA2MTIgNzkyIF0gL1BhcmVudCAzIDAgUiAvUmVzb3VyY2VzIDw8IC9Gb250
+IDw8IC9GMSA3IDAgUiA+PiA+PiAvVHlwZSAvUGFnZSA+PgplbmRvYmoKNSAwIG9iagpbIDggMCBS
+IF0KZW5kb2JqCjYgMCBvYmoKPDwgL0xlbmd0aCAxMDEgPj4Kc3RyZWFtCkJUIC9GMSAxMSBUZiA3
+MiA3MDAgVGQgKEludm9pY2UgMjI5MS4gVG90YWwgZHVlIDEyMC4wMCBFVVIuICBbUEhJU0hUUkFD
+RSBURVNUIEZJTEUgLSBIQVJNTEVTU10pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNyAwIG9iago8
+PCAvQmFzZUZvbnQgL0hlbHZldGljYSAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQgPj4KZW5k
+b2JqCjggMCBvYmoKPDwgL0EgPDwgL1MgL1VSSSAvVVJJIChodHRwczovL3BheS52ZW5kb3ItY29y
+cC5leGFtcGxlL2ludm9pY2UvMjI5MSkgPj4gL1JlY3QgWyA3MiA2NTAgMzAwIDY5MCBdIC9TdWJ0
+eXBlIC9MaW5rIC9UeXBlIC9Bbm5vdCA+PgplbmRvYmoKeHJlZgowIDkKMDAwMDAwMDAwMCA2NTUz
+NSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAKMDAwMDAwMDEyNiAw
+MDAwMCBuIAowMDAwMDAwMTg1IDAwMDAwIG4gCjAwMDAwMDAzMjcgMDAwMDAgbiAKMDAwMDAwMDM1
+MiAwMDAwMCBuIAowMDAwMDAwNTA0IDAwMDAwIG4gCjAwMDAwMDA1NzQgMDAwMDAgbiAKdHJhaWxl
+ciA8PCAvSW5mbyAyIDAgUiAvUm9vdCAxIDAgUiAvU2l6ZSA5IC9JRCBbPDk4ODFlZmIzNzBjYjY3
+YTYwMDc0MWU0MWM1Mjk4MTY3Pjw5ODgxZWZiMzcwY2I2N2E2MDA3NDFlNDFjNTI5ODE2Nz5dID4+
+CnN0YXJ0eHJlZgo3MTcKJSVFT0YK
+
+--===============4387873977473003811==--

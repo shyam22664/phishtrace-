@@ -55,7 +55,7 @@ def _ioc_candidates(
     shortener_domains: set[str] = set()
     if config is not None:
         for b in config.brands:
-            for d in b.get("domains", []):
+            for d in b.get("owned_domains", b.get("domains", [])):
                 brand_domains.add(str(d).lower().strip("."))
         shortener_domains = {str(s).lower().strip(".") for s in config.shorteners}
 
@@ -80,6 +80,26 @@ def _ioc_candidates(
             return True, "URL shortener (low confidence)"
         return True, ""
 
+    def _is_trusted_relay_ip(ip: str, hop: dict[str, Any], sender_domain: str) -> bool:
+        """Check if an IP from a Received header is a trusted relay (both from and by are brand domains)."""
+        if not config:
+            return False
+        from_host = hop.get("from", "")
+        by_host = hop.get("by", "")
+        if not from_host or not by_host:
+            return False
+        from_reg = domains.registered_domain(from_host).lower().strip(".")
+        by_reg = domains.registered_domain(by_host).lower().strip(".")
+        sender_reg = domains.registered_domain(sender_domain).lower().strip(".")
+        # Trust if both from and by are the sender's domain or a brand domain
+        if sender_reg and from_reg == sender_reg and by_reg == sender_reg:
+            return True
+        if from_reg in brand_domains and by_reg in brand_domains:
+            return True
+        return False
+
+    sender_domain = misc.get("from_registered", "")
+
     if misc.get("from"):
         candidates.append(("email", misc["from"], "header:From"))
     if misc.get("reply_to") and misc["reply_to"] != misc.get("from"):
@@ -90,7 +110,12 @@ def _ioc_candidates(
     for hop in header_info.get("received", []):
         if hop.get("ip"):
             canon_hop = domains.canonical_ip(hop["ip"]) or hop["ip"]
-            candidates.append(("ip", canon_hop, "header:Received"))
+            hunt = True
+            note = ""
+            if _is_trusted_relay_ip(canon_hop, hop, sender_domain):
+                hunt = False
+                note = "trusted relay"
+            candidates.append(("ip", canon_hop, "header:Received", hunt, note))
     if header_info.get("origin_ip"):
         canon_origin = domains.canonical_ip(header_info["origin_ip"]) or header_info["origin_ip"]
         candidates.append(("ip", canon_origin, "header:Received"))
@@ -177,10 +202,12 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
             notes.append("VirusTotal enrichment skipped: VT_API_KEY is not set")
 
     depth = getattr(parsed, "depth", 0) or 0
+    auth_dict = header_info["auth"]
     signals: dict[str, Any] = {
         "depth": depth,
         "is_nested": depth > 0,
-        "auth": header_info["auth"],
+        "auth": auth_dict,
+        "auth_trust": auth_dict.get("auth_trust", "unverified"),
         "alignment": header_info["alignment"],
         "reply_to": header_info["reply_to"],
         "return_path": header_info["return_path"],
@@ -213,9 +240,13 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
     display_urls: list[dict[str, Any]] = [
         {**item, "source": "body"} for item in url_analysis["normalized"]
     ]
+    url_sources = attachment_result.get("extracted_url_sources", {})
     for embedded in attachment_result["extracted_urls"]:
         normalized = urls.normalize_url(embedded, config)
-        display_urls.append({**normalized.to_dict(), "source": "attachment"})
+        source_filenames = url_sources.get(embedded, [])
+        display_urls.append(
+            {**normalized.to_dict(), "source": "attachment", "attachment_sources": source_filenames}
+        )
 
     result = AnalysisResult(
         source_name=parsed.source_name,
@@ -234,7 +265,7 @@ def analyse_parsed(parsed: ParsedEmail, config: Config, enrich: bool = False) ->
         notes=notes,
     )
 
-    brand_domains = {str(d).lower().strip(".") for b in config.brands for d in b.get("domains", [])}
+    brand_domains = {str(d).lower().strip(".") for b in config.brands for d in b.get("owned_domains", b.get("domains", []))}
     link_text_domains = {
         m.get("text_domain", "").lower().strip(".")
         for m in url_analysis.get("mismatches", [])

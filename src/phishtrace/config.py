@@ -33,6 +33,7 @@ RULE_IDS = [
     "URL_SHORTENER",
     "URL_SUSPICIOUS_TLD",
     "URL_REDIRECT_PARAM",
+    "URL_LOOKALIKE_DOMAIN",
     "BODY_URGENCY",
     "BODY_CREDENTIAL_REQUEST",
     "BODY_PASSWORD_FOR_ATTACHMENT",
@@ -56,6 +57,10 @@ RULE_IDS = [
     "ATT_ARCHIVE_UNINSPECTABLE",
     "ATT_ARCHIVE_BOMB",
     "ATT_FILENAME_SPOOF",
+    "ATTACHMENT_TEXT_CREDENTIAL",
+    "ATTACHMENT_EMBEDDED_FILE",
+    "ATTACHMENT_OBFUSCATED",
+    "ATTACHMENT_PARSE_ANOMALY",
 ]
 
 _DEFAULT_POINTS = {
@@ -76,6 +81,7 @@ _DEFAULT_POINTS = {
     "URL_SHORTENER": 1,
     "URL_SUSPICIOUS_TLD": 1,
     "URL_REDIRECT_PARAM": 1,
+    "URL_LOOKALIKE_DOMAIN": 3,
     "BODY_URGENCY": 1,
     "BODY_CREDENTIAL_REQUEST": 1,
     "BODY_PASSWORD_FOR_ATTACHMENT": 2,
@@ -99,6 +105,10 @@ _DEFAULT_POINTS = {
     "ATT_ARCHIVE_UNINSPECTABLE": 2,
     "ATT_ARCHIVE_BOMB": 2,
     "ATT_FILENAME_SPOOF": 3,
+    "ATTACHMENT_TEXT_CREDENTIAL": 3,
+    "ATTACHMENT_EMBEDDED_FILE": 2,
+    "ATTACHMENT_OBFUSCATED": 2,
+    "ATTACHMENT_PARSE_ANOMALY": 1,
 }
 
 _SEVERITY = {
@@ -119,6 +129,7 @@ _SEVERITY = {
     "URL_SHORTENER": "low",
     "URL_SUSPICIOUS_TLD": "low",
     "URL_REDIRECT_PARAM": "low",
+    "URL_LOOKALIKE_DOMAIN": "high",
     "BODY_URGENCY": "low",
     "BODY_CREDENTIAL_REQUEST": "medium",
     "BODY_PASSWORD_FOR_ATTACHMENT": "high",
@@ -138,6 +149,10 @@ _SEVERITY = {
     "ATT_ARCHIVE_UNINSPECTABLE": "medium",
     "ATT_ARCHIVE_BOMB": "medium",
     "ATT_FILENAME_SPOOF": "high",
+    "ATTACHMENT_TEXT_CREDENTIAL": "high",
+    "ATTACHMENT_EMBEDDED_FILE": "medium",
+    "ATTACHMENT_OBFUSCATED": "medium",
+    "ATTACHMENT_PARSE_ANOMALY": "low",
 }
 
 DEFAULT_RULES: dict[str, dict[str, Any]] = {
@@ -284,6 +299,10 @@ DEFAULT_VERDICT_FLOOR = [
     "ATT_ENCRYPTED_ARCHIVE",
     "URL_USERINFO_TRICK",
     "ATT_FILENAME_SPOOF",
+    "ATTACHMENT_TEXT_CREDENTIAL",
+    "ATTACHMENT_PARSE_ANOMALY",
+    "URL_IP_HOST",
+    "URL_LOOKALIKE_DOMAIN",
 ]
 
 DEFAULT_SCORING: dict[str, Any] = {
@@ -384,8 +403,36 @@ class Config:
 
     @property
     def brands(self) -> list[dict[str, Any]]:
-        """Return configured protected brands."""
-        return self.scoring.get("brands", [])
+        """Return configured protected brands from both scoring and settings."""
+        scoring_brands = self.scoring.get("brands", [])
+        settings_brands = self.settings.get("brands", [])
+        # Merge: settings brands have more complete info (owned_domains), scoring brands may have more
+        # Create a map by name to merge
+        brand_map: dict[str, dict[str, Any]] = {}
+        for brand in scoring_brands:
+            name = str(brand.get("name", "")).lower()
+            if name:
+                brand_map[name] = brand
+        for brand in settings_brands:
+            name = str(brand.get("name", "")).lower()
+            if name:
+                if name in brand_map:
+                    # Merge: settings owned_domains take precedence, but keep scoring domains
+                    merged = brand_map[name].copy()
+                    merged.update(brand)
+                    # Combine domains and owned_domains
+                    merged_domains = list(dict.fromkeys(
+                        list(merged.get("domains", [])) + list(brand.get("domains", []))
+                    ))
+                    merged_owned = list(dict.fromkeys(
+                        list(merged.get("owned_domains", [])) + list(brand.get("owned_domains", []))
+                    ))
+                    merged["domains"] = merged_domains
+                    merged["owned_domains"] = merged_owned
+                    brand_map[name] = merged
+                else:
+                    brand_map[name] = brand
+        return list(brand_map.values())
 
     @property
     def shorteners(self) -> set[str]:

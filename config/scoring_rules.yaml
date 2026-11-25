@@ -22,6 +22,10 @@ verdict_floor:
   - ATT_ENCRYPTED_ARCHIVE
   - URL_USERINFO_TRICK
   - ATT_FILENAME_SPOOF
+  - ATTACHMENT_TEXT_CREDENTIAL
+  - ATTACHMENT_PARSE_ANOMALY
+  - URL_IP_HOST
+  - URL_LOOKALIKE_DOMAIN
 
 rules:
   AUTH_SPF_FAIL:
@@ -224,6 +228,31 @@ rules:
     severity: high
     mitre: [T1036.002]
     description: Attachment filename uses bidi control, zero-width characters or extension spoofing.
+  ATTACHMENT_TEXT_CREDENTIAL:
+    points: 3
+    severity: high
+    mitre: [T1566.001, T1204.001]
+    description: PDF text asks the reader to log in, verify an account or scan a code.
+  ATTACHMENT_EMBEDDED_FILE:
+    points: 2
+    severity: medium
+    mitre: [T1027.009]
+    description: PDF carries an embedded file.
+  ATTACHMENT_OBFUSCATED:
+    points: 2
+    severity: medium
+    mitre: [T1027]
+    description: PDF uses hex-escaped names or very long filter chains.
+  ATTACHMENT_PARSE_ANOMALY:
+    points: 1
+    severity: low
+    mitre: [T1027]
+    description: PDF structure could not be fully parsed.
+  URL_LOOKALIKE_DOMAIN:
+    points: 3
+    severity: high
+    mitre: [T1566.002, T1036.005]
+    description: Link uses a domain that imitates a known brand.
 
 # Protected brands used for display-name and look-alike checks.
 brands:

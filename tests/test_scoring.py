@@ -258,6 +258,7 @@ def test_mitigations_are_visible_and_capped():
         },
         alignment={"dmarc_aligned": True},
         list_unsubscribe=True,
+        auth_trust="verified",
         body_text="urgent: verify your account http://example.com/redirect?url=https://evil.example",
         url_analysis={
             "normalized": [{"raw": "https://example.com/x", "flags": ["redirect_param"]}],

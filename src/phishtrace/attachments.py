@@ -13,6 +13,32 @@ from .filetype import detect_type
 from .models import AttachmentInfo
 from .parser import RawAttachment
 
+PDF_LURE_PHRASES = [
+    "scan the qr code",
+    "log in to verify",
+    "verify your account",
+    "verify your identity",
+    "enable editing",
+    "enable content",
+    "document is locked",
+    "invoice is locked",
+    "sign in to view",
+    "password protected",
+    "click to view",
+    "open in browser",
+]
+
+
+def check_pdf_lure(text_excerpt: str) -> str | None:
+    """Return the first social-engineering phrase found in PDF text, or None."""
+    if not text_excerpt:
+        return None
+    lowered = text_excerpt.lower()
+    for phrase in PDF_LURE_PHRASES:
+        if phrase in lowered:
+            return phrase
+    return None
+
 EXPECTED_TYPES: dict[str, set[str]] = {
     ".pdf": {"pdf"},
     ".doc": {"ole2"},
@@ -162,8 +188,23 @@ def analyse_attachment(raw: RawAttachment, config: Config) -> AttachmentInfo:
             details["pdf"] = pdf_details
             if pdf_details["active"]:
                 flags.append("pdf_active")
-            if pdf_details["encrypted"]:
+            if pdf_details.get("encrypted"):
                 flags.append("encrypted")
+            lure = check_pdf_lure(pdf_details.get("text_excerpt", ""))
+            if lure:
+                flags.append("pdf_text_credential")
+                details["pdf"]["lure_phrase"] = lure
+            # embedded file: from the structured scan, OR the raw /EmbeddedFile marker when parsing failed
+            if pdf_details.get("embedded_files") or pdf_details.get("markers", {}).get("EmbeddedFile", 0):
+                flags.append("pdf_embedded_file")
+            if pdf_details.get("obfuscation"):
+                flags.append("pdf_obfuscated")
+            # a PDF pypdf cannot read is a known evasion trick: report it (low weight)
+            if any(
+                note.startswith(("structured scan failed", "PDF root object missing"))
+                for note in pdf_details.get("notes", [])
+            ):
+                flags.append("pdf_parse_anomaly")
         elif detected in {"zip", "rar", "7z", "jar"}:
             if detected == "jar":
                 archive_details = archive_scan.scan_zip(payload, config)
@@ -220,6 +261,15 @@ def extracted_urls(info: AttachmentInfo) -> list[str]:
     )
 
 
+def extracted_url_sources(infos: list[AttachmentInfo]) -> dict[str, list[str]]:
+    """Map each URL found inside attachments to the attachment filenames that contain it."""
+    url_map: dict[str, set[str]] = {}
+    for info in infos:
+        for url in extracted_urls(info):
+            url_map.setdefault(url, set()).add(info.filename)
+    return {url: sorted(files) for url, files in url_map.items()}
+
+
 def analyse_attachments(raws: list[RawAttachment], config: Config) -> dict[str, Any]:
     """Analyse every attachment and aggregate notes and embedded URLs."""
     infos: list[AttachmentInfo] = []
@@ -236,7 +286,12 @@ def analyse_attachments(raws: list[RawAttachment], config: Config) -> dict[str, 
                     notes.append(f"{info.filename}: {note}")
         if not raw.inspect:
             notes.append(f"{info.filename}: exceeds inspection size limit; hashed only")
-    return {"attachments": infos, "notes": notes, "extracted_urls": list(dict.fromkeys(urls))}
+    return {
+        "attachments": infos,
+        "notes": notes,
+        "extracted_urls": list(dict.fromkeys(urls)),
+        "extracted_url_sources": extracted_url_sources(infos),
+    }
 
 
 def encrypted_attachments(infos: list[AttachmentInfo]) -> list[AttachmentInfo]:

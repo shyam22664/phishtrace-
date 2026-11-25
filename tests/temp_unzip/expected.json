@@ -1,0 +1,98 @@
+{
+  "00_MASTER_authenticated_malicious_pdf.eml": {
+    "verdict_in": [
+      "phishing"
+    ],
+    "rules_all": [
+      "ATT_PDF_ACTIVE",
+      "URL_IP_HOST"
+    ]
+  },
+  "01_authenticated_pdf_javascript_only.eml": {
+    "verdict_in": [
+      "suspicious",
+      "phishing"
+    ],
+    "rules_all": [
+      "ATT_PDF_ACTIVE"
+    ]
+  },
+  "02_authenticated_pdf_link_raw_ip_plain.eml": {
+    "verdict_in": [
+      "suspicious",
+      "phishing"
+    ],
+    "rules_all": [
+      "URL_IP_HOST"
+    ]
+  },
+  "03_authenticated_pdf_link_raw_ip_compressed.eml": {
+    "verdict_in": [
+      "suspicious",
+      "phishing"
+    ],
+    "rules_all": [
+      "URL_IP_HOST"
+    ]
+  },
+  "04_authenticated_pdf_link_lookalike_domain.eml": {
+    "verdict_in": [
+      "suspicious",
+      "phishing"
+    ],
+    "rules_all": [
+      "URL_LOOKALIKE_DOMAIN"
+    ]
+  },
+  "05_authenticated_pdf_text_lure_no_link.eml": {
+    "verdict_in": [
+      "suspicious",
+      "phishing"
+    ],
+    "rules_all": [
+      "ATT_PDF_TEXT_CREDENTIAL"
+    ]
+  },
+  "06_CONTROL_clean_invoice_own_domain_link.eml": {
+    "verdict_in": [
+      "legitimate"
+    ],
+    "rules_none": [
+      "URL_IP_HOST",
+      "URL_LOOKALIKE_DOMAIN",
+      "ATT_PDF_ACTIVE"
+    ]
+  },
+  "07_unauthenticated_full_phish.eml": {
+    "verdict_in": [
+      "phishing"
+    ],
+    "rules_all": [
+      "AUTH_SPF_FAIL",
+      "ID_LOOKALIKE_DOMAIN"
+    ]
+  },
+  "08_authenticated_photo_is_really_an_exe.eml": {
+    "verdict_in": [
+      "suspicious",
+      "phishing"
+    ],
+    "rules_all": [
+      "ATT_TYPE_MISMATCH"
+    ]
+  },
+  "09_authenticated_encrypted_zip_with_password_in_body.eml": {
+    "verdict_in": [
+      "suspicious",
+      "phishing"
+    ],
+    "rules_all": [
+      "ATT_ENCRYPTED_ARCHIVE"
+    ]
+  },
+  "10_CONTROL_clean_photo.eml": {
+    "verdict_in": [
+      "legitimate"
+    ]
+  }
+}

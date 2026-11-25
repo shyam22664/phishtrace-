@@ -21,3 +21,35 @@ enrichment:
 
 report:
   default_output_dir: "reports"
+
+# Brand definitions with first-party redirectors and assets.
+# NOTE: Do NOT add user-content hosts (docs.google.com, drive.google.com, forms.gle,
+# storage.googleapis.com, sharepoint.com, onedrive.live.com, firebaseapp.com) -
+# attackers can host phishing pages there.
+
+brands:
+  - name: Google
+    domains: [google.com, gmail.com, youtube.com]
+    owned_domains: [google.com, google.co.uk, c.gle, g.co, gstatic.com, googleapis.com, gmail.com]
+  - name: Microsoft
+    domains: [microsoft.com, office.com, live.com, outlook.com, microsoftonline.com]
+    owned_domains: [microsoft.com, office.com, aka.ms, msftauth.net, msauth.net, outlook.com]
+  - name: PayPal
+    domains: [paypal.com]
+    owned_domains: [paypal.com]
+  - name: Amazon
+    domains: [amazon.com, amazonaws.com]
+    owned_domains: [amazon.com, amzn.to, amazonaws.com]
+  - name: Apple
+    domains: [apple.com, icloud.com, apple-dns.net]
+    owned_domains: [apple.com, icloud.com]
+  - name: Netflix
+    domains: [netflix.com]
+    owned_domains: [netflix.com]
+  - name: DHL
+    domains: [dhl.com, dhl.de]
+    owned_domains: [dhl.com, dhl.de]
+
+# Brand-specific IOC trust: when a link is on a first-party redirector or asset,
+# it is trusted only if the sender's From domain belongs to the same brand
+# AND authentication is verified and aligned.

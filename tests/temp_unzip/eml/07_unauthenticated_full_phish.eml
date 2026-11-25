@@ -1,0 +1,46 @@
+From: ExampleBank Security <alerts@examp1ebank-support.example>
+To: user@example.net
+Subject: URGENT: verify your account immediately
+Date: Wed, 18 Nov 2026 11:06:40 +0000
+Message-ID: <07_unauthenticated_full_phish@examp1ebank-support.example>
+Received: from mail.examp1ebank-support.example
+ (mail.examp1ebank-support.example [198.51.100.20]) by mx.receiver.example
+ with ESMTPS id abc123; Sun, 22 Nov 2026 10:00:01 +0000
+Authentication-Results: mx.receiver.example; spf=fail
+ smtp.mailfrom=examp1ebank-support.example; dkim=none; dmarc=fail (p=NONE)
+ header.from=examp1ebank-support.example
+Reply-To: refunds@freemail.example
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6719804761074258784=="
+
+--===============6719804761074258784==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Action required within 24 hours. Open the attached notice.
+
+--===============6719804761074258784==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="notice.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjUKJb/3ov4KMSAwIG9iago8PCAvVHlwZSAvT2JqU3RtIC9MZW5ndGggMzQ5IC9GaWx0
+ZXIgL0ZsYXRlRGVjb2RlIC9OIDcgL0ZpcnN0IDQwID4+CnN0cmVhbQp4nEWRXW+CMBSG7/0V7930
+YpSComzGRA0GN80MsKu5iw4bbUYKgWq2f79TGFtICCd9et4PPLjwwd0JxuDjEBPwMEAA3/MxhT+d
+YYbxLBjM52AvldTL3KhSw45PKYaiqhxRyNoch3eHi2ouWS1yCSMbc3ccPY7AUgLFTaR5rSqDxQLs
+IM6yIVEXCVj2XUmwtTCiKM903Aqty6s24GDP6tTgjUxZ9r2nuwW/bKZMITE8xNs0zpLlOkIWpRk2
+212Ee8TLZL+L0nTU40utS9NQqFZ9XWojNc1hN+/lSYlV+UWaLj0B9zANPat8EDWBvetENuW1zsmF
+3bmhLd0Hp+YsQDFt0n+7vfxKNLLFWSyLmzQqF1TR9cO0pOV5f63FetfteqryNdl2r+HFmOqBMc/1
+Hdfh3HdCRg0qPWqVE5kbCjH1EEzoB7uUJXRtjj+tndKfvVRbitWiG13Vgx/oLJChCmVuZHN0cmVh
+bQplbmRvYmoKOSAwIG9iago8PCAvTGVuZ3RoIDEyOSAvRmlsdGVyIC9GbGF0ZURlY29kZSA+Pgpz
+dHJlYW0KeJwVy8EKgkAUQNFfuctaVNrGtcWIgkE5bxPRQsaxpsIHpoJ/n63vuQdhl8XEMdKS7Emi
+CGlYXXXsCd2kwXnCl4+6t2+2WFd3DE/PpcJp49F+aY+FMiiT70M7M//n2jkduwFu57ywuVTp0SDG
+CllRGjbkaXUqjbX3NfLCyA91AyoyCmVuZHN0cmVhbQplbmRvYmoKMTAgMCBvYmoKPDwgL1R5cGUg
+L1hSZWYgL0xlbmd0aCAzNCAvRmlsdGVyIC9GbGF0ZURlY29kZSAvRGVjb2RlUGFybXMgPDwgL0Nv
+bHVtbnMgNCAvUHJlZGljdG9yIDEyID4+IC9XIFsgMSAyIDEgXSAvSW5mbyA0IDAgUiAvUm9vdCAy
+IDAgUiAvU2l6ZSAxMSAvSUQgWzw5ODgxZWZiMzcwY2I2N2E2MDA3NDFlNDFjNTI5ODE2Nz48OTg4
+MWVmYjM3MGNiNjdhNjAwNzQxZTQxYzUyOTgxNjc+XSA+PgpzdHJlYW0KeJxjYgACJkYGfhDxiYEJ
+yGPETfxnvPCLiYHxJAMAREoEtAplbmRzdHJlYW0KZW5kb2JqCnN0YXJ0eHJlZgo2NjYKJSVFT0YK
+
+--===============6719804761074258784==--

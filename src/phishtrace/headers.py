@@ -42,6 +42,13 @@ def parse_authentication_results(msg: Message) -> dict[str, Any]:
         "smtp_mailfrom": "",
         "header_from": "",
         "dkim_d": "",
+        "dkim_selector": "",
+        "spf_client_ip": "",
+        "dmarc_policy": "",
+        "arc_present": False,
+        "arc_cv": "",
+        "arc_sealer": "",
+        "authserv_id": "",
         "sources": [],
     }
     found: set[str] = set()
@@ -49,6 +56,10 @@ def parse_authentication_results(msg: Message) -> dict[str, Any]:
     for header in msg.get_all("Authentication-Results") or []:
         text = str(header)
         result["sources"].append("Authentication-Results")
+        # Extract authserv-id (the receiver that added these results)
+        authserv_match = re.match(r"^([a-zA-Z0-9.-]+)", text.strip())
+        if authserv_match:
+            result["authserv_id"] = authserv_match.group(1).lower().strip(".")
         for key in ("spf", "dkim", "dmarc"):
             if key in found:
                 continue
@@ -62,6 +73,16 @@ def parse_authentication_results(msg: Message) -> dict[str, Any]:
             result["header_from"] = _find(r"header\.from\s*=\s*([^\s;()]+)", text)
         if not result["dkim_d"]:
             result["dkim_d"] = _find(r"header\.d\s*=\s*([^\s;()]+)", text)
+        if not result["dkim_selector"]:
+            result["dkim_selector"] = _find(r"header\.s\s*=\s*([^\s;()]+)", text)
+        # Extract DMARC policy
+        dmarc_policy = _find(r"dmarc=[^;]+p=([a-z]+)", text)
+        if dmarc_policy:
+            result["dmarc_policy"] = dmarc_policy.lower()
+        # Extract SPF client IP from Received-SPF comment
+        client_ip = _find(r"client-ip\s*=\s*([0-9a-fA-F.:]+)", text)
+        if client_ip:
+            result["spf_client_ip"] = client_ip.lower().strip()
 
     if result["spf"] == "missing":
         received_spf = msg.get("Received-SPF")
@@ -70,6 +91,46 @@ def parse_authentication_results(msg: Message) -> dict[str, Any]:
             if token:
                 result["spf"] = _normalise_result(token)
                 result["sources"].append("Received-SPF")
+                # Extract client IP from Received-SPF
+                client_ip = _find(r"client-ip\s*=\s*([0-9a-fA-F.:]+)", str(received_spf))
+                if client_ip:
+                    result["spf_client_ip"] = client_ip.lower().strip()
+
+    # Extract DKIM domain from header.i=@domain if header.d is not available
+    if result["dkim_d"] == "" or result["dkim_d"] is None:
+        auth_results = msg.get_all("Authentication-Results") or []
+        for ar in auth_results:
+            dkim_i = _find(r"header\.i\s*=\s*@([^\s;()]+)", str(ar))
+            if dkim_i:
+                result["dkim_d"] = dkim_i.lower().strip(".")
+                break
+
+    # Also expose as dkim_domain for compatibility with tests and reports
+    if result["dkim_d"]:
+        result["dkim_domain"] = result["dkim_d"]
+
+    # Extract mailfrom domain (extract just the domain from smtp.mailfrom address)
+    if result["smtp_mailfrom"]:
+        mailfrom_addr = result["smtp_mailfrom"]
+        if "@" in mailfrom_addr:
+            result["mailfrom_domain"] = mailfrom_addr.rsplit("@", 1)[-1].lower()
+        else:
+            result["mailfrom_domain"] = mailfrom_addr.lower()
+    else:
+        result["mailfrom_domain"] = ""
+
+    # Parse ARC headers
+    arc_seals = msg.get_all("ARC-Seal") or []
+    if arc_seals:
+        result["arc_present"] = True
+        # Get the first ARC-Seal to find sealer and cv
+        first_seal = str(arc_seals[0])
+        sealer_match = _find(r"d=([^\s;()]+)", first_seal)
+        cv_match = _find(r"cv=([a-z]+)", first_seal)
+        if sealer_match:
+            result["arc_sealer"] = sealer_match.lower().strip(".")
+        if cv_match:
+            result["arc_cv"] = cv_match.lower()
 
     return result
 
@@ -95,16 +156,43 @@ def check_domain_alignment(
     dkim_aligned = bool(from_registered and from_registered == dkim_registered)
     spf_aligned = bool(from_registered and from_registered == mailfrom_registered)
     return {
-        "from_domain": from_domain.lower(),
+        "from_domain": from_domain.lower() if from_domain else "",
         "from_registered": from_registered,
-        "dkim_domain": dkim_d.lower(),
+        "dkim_domain": dkim_d.lower() if dkim_d else "",
         "dkim_registered": dkim_registered,
-        "mailfrom_domain": mailfrom_domain.lower(),
+        "mailfrom_domain": mailfrom_domain.lower() if mailfrom_domain else "",
         "mailfrom_registered": mailfrom_registered,
         "dkim_aligned": dkim_aligned,
         "spf_aligned": spf_aligned,
         "dmarc_aligned": dkim_aligned or spf_aligned,
     }
+
+
+def determine_auth_trust(
+    authserv_id: str,
+    received_hops: list[dict[str, Any]],
+) -> str:
+    """Determine if authentication results were produced by the receiving server.
+
+    Returns 'verified' if the authserv-id matches a 'by' host in the Received chain,
+    'unverified' otherwise.
+    """
+    if not authserv_id or not received_hops:
+        return "unverified"
+
+    authserv_registered = registered_domain(authserv_id)
+    if not authserv_registered:
+        return "unverified"
+
+    for hop in received_hops:
+        by_host = hop.get("by", "")
+        if not by_host:
+            continue
+        by_registered = registered_domain(by_host)
+        if by_registered and by_registered == authserv_registered:
+            return "verified"
+
+    return "unverified"
 
 
 def check_reply_to_mismatch(msg: Message) -> dict[str, Any]:
@@ -153,7 +241,10 @@ def check_display_name_spoof(msg: Message, brands: list[dict[str, Any]]) -> dict
         name = str(brand.get("name", "")).lower()
         if not name or name not in lowered:
             continue
-        brand_domains = {str(domain).lower() for domain in brand.get("domains", [])}
+        # Use owned_domains if available, fall back to domains
+        brand_domains = {
+            str(d).lower() for d in brand.get("owned_domains", brand.get("domains", []))
+        }
         if from_registered in brand_domains:
             continue
         return {
@@ -211,7 +302,7 @@ def check_lookalike_domain(domain: str, brands: list[dict[str, Any]]) -> dict[st
     brand_entries = [
         (
             str(brand.get("name", "")).lower(),
-            {str(item).lower() for item in brand.get("domains", [])},
+            {str(d).lower() for d in brand.get("owned_domains", brand.get("domains", []))},
         )
         for brand in brands
         if brand.get("name")
@@ -301,8 +392,10 @@ def analyse_headers(parsed: Any, config: Config) -> dict[str, Any]:
     """Run every header check and return one dictionary for scoring and reports."""
     msg = parsed.msg
     if msg is None:
+        empty_auth = parse_authentication_results(Message())
+        empty_auth["auth_trust"] = "unverified"
         return {
-            "auth": parse_authentication_results(Message()),
+            "auth": empty_auth,
             "alignment": check_domain_alignment("", "", ""),
             "reply_to": check_reply_to_mismatch(Message()),
             "return_path": check_return_path_mismatch(Message()),
@@ -313,20 +406,28 @@ def analyse_headers(parsed: Any, config: Config) -> dict[str, Any]:
             "misc": extract_misc_headers(Message()),
         }
     auth = parse_authentication_results(msg)
+    received = parse_received_chain(msg)
     alignment = check_domain_alignment(
         host_from_address(str(msg.get("From", ""))),
         auth.get("dkim_d", ""),
-        auth.get("smtp_mailfrom", "") or host_from_address(str(msg.get("Return-Path", ""))),
+        auth.get("mailfrom_domain", "") or host_from_address(str(msg.get("Return-Path", ""))),
     )
+    # Determine auth trust based on whether authserv-id matches a received hop
+    auth_trust = determine_auth_trust(
+        auth.get("authserv_id", ""),
+        received,
+    )
+    # Add auth_trust to the auth dict for easy access
+    auth["auth_trust"] = auth_trust
     reply_to = check_reply_to_mismatch(msg)
     return_path = check_return_path_mismatch(msg)
     display_name = check_display_name_spoof(msg, config.brands)
     lookalike = check_lookalike_domain(host_from_address(str(msg.get("From", ""))), config.brands)
-    received = parse_received_chain(msg)
     misc = extract_misc_headers(msg)
     return {
         "auth": auth,
         "alignment": alignment,
+        "auth_trust": auth_trust,
         "reply_to": reply_to,
         "return_path": return_path,
         "display_name": display_name,

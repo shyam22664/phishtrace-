@@ -92,14 +92,20 @@ def scan_zip(data: bytes, config: Config) -> dict[str, Any]:
 
             # One level nested ZIP / JAR inspection
             lower_name = info.filename.lower()
-            if lower_name.endswith((".zip", ".jar")) and info.file_size <= 10_000_000 and not encrypted:
+            if (
+                lower_name.endswith((".zip", ".jar"))
+                and info.file_size <= 10_000_000
+                and not encrypted
+            ):
                 try:
                     inner_bytes = archive.read(info.filename)
                     with zipfile.ZipFile(io.BytesIO(inner_bytes)) as inner_zf:
                         for inner_info in inner_zf.infolist():
                             inner_flags = _entry_flags(inner_info.filename, config)
                             if inner_flags:
-                                result["risky_entries"].append(f"{info.filename}->{inner_info.filename}")
+                                result["risky_entries"].append(
+                                    f"{info.filename}->{inner_info.filename}"
+                                )
                 except Exception:
                     pass
 

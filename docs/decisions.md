@@ -77,3 +77,46 @@ bytes. The encrypted ZIP uses `pyzipper` (dev dependency) with password
 `intake/gmail_source.py` is a documented stub that raises
 `NotImplementedError`. It deliberately imports no Google libraries so the
 default install stays small and network-free.
+
+## Real-world authentication parsing
+
+### DKIM domain extraction fallback to header.i
+
+When `header.d=` is empty or missing, fall back to extracting domain from
+`header.i=@domain`. Gmail and some other providers use `header.i=@domain`
+format instead of `header.d=` for aligned signatures. Without this fallback,
+DKIM alignment would appear as False even when the signature is valid.
+
+### Auth trust requires Received hop match
+
+Authentication results are considered "verified" only when the `authserv-id`
+(the token before the first `;` in Authentication-Results) matches a `by`
+host in the Received chain at the registered domain level.
+
+A sender can forge Authentication-Results headers. Only when we can tie the
+auth results to a trusted receiving server do we consider them reliable for
+mitigation purposes.
+
+### mailfrom_domain extracted from smtp.mailfrom address
+
+Extract just the domain portion from the `smtp.mailfrom` value, not the full
+address. The DMARC alignment comparison requires just the domain for proper
+evaluation.
+
+### DMARC policy extraction
+
+Extract the `p=` value from the DMARC result comment for the DMARC policy
+(none/quarantine/reject). This is important context for analysts and was not
+being extracted at all.
+
+### Brand-owned redirectors are trusted
+
+When a link uses brand-specific first-party redirectors (e.g., Google's
+`c.gle`, Microsoft's `aka.ms`), it is considered trusted only if:
+
+1. The sender's From domain belongs to the same brand
+2. Authentication is verified and aligned (SPF/DKIM/DMARC all pass and align)
+
+This prevents false positives like `URL_TEXT_MISMATCH` for legitimate Google
+emails where link text is `gemini.google.com` but URL is `c.gle` - the
+redirector is Google's property, just like `google.com`.

@@ -69,6 +69,41 @@ def _strip_url_punctuation(url: str) -> str:
     return url.rstrip(".,;:!?)]}'\"\u201d\u2019")
 
 
+def _brand_domain_set(brands: list[dict[str, Any]]) -> set[str]:
+    """Collect every domain that really belongs to a configured brand."""
+    owned: set[str] = set()
+    for brand in brands:
+        for key in ("owned_domains", "domains"):
+            owned.update(str(d).lower().strip(".") for d in brand.get(key, []))
+    return owned
+
+
+def _brand_used_as_subdomain(host: str, brands: list[dict[str, Any]]) -> bool:
+    """Detect examplebank.com.evil.example: a real brand domain placed before another domain."""
+    for brand_domain in _brand_domain_set(brands):
+        if len(brand_domain) < 8:  # skip very short domains such as g.co (accidental hits)
+            continue
+        genuine = host == brand_domain or host.endswith(f".{brand_domain}")
+        if not genuine and f"{brand_domain}." in f"{host}.":
+            return True
+    return False
+
+
+def _looks_like_brand(host: str, brands: list[dict[str, Any]]) -> bool:
+    """True when a URL host imitates a brand without belonging to it."""
+    if not host:
+        return False
+    for brand_domain in _brand_domain_set(brands):
+        if not brand_domain or len(brand_domain) < 8:
+            continue
+        if host == brand_domain or host.endswith(f".{brand_domain}"):
+            return False  # genuine
+        # Heuristic: brand name appears as a full label in the host
+        if f".{brand_domain}." in f".{host}.":
+            return True
+    return False
+
+
 def extract_urls(text: str, html: str = "") -> list[str]:
     """Extract unique URLs from plain text and common HTML attributes."""
     found: list[str] = []
@@ -131,6 +166,9 @@ def normalize_url(url: str, config: Config | None = None) -> NormalizedUrl:
             flags.append("shortener")
         if suffix and suffix.lower() in config.suspicious_tlds:
             flags.append("suspicious_tld")
+        # Lookalike brand detection
+        if _looks_like_brand(host, config.brands):
+            flags.append("lookalike_brand")
     if len([label for label in host.split(".") if label]) > 4:
         flags.append("excessive_subdomains")
     if len(raw) > 200:
@@ -158,7 +196,26 @@ def normalize_url(url: str, config: Config | None = None) -> NormalizedUrl:
     )
 
 
-def find_link_text_mismatches(html: str) -> list[dict[str, str]]:
+def _is_brand_domain(domain: str, brand: dict[str, Any]) -> bool:
+    """Check if a domain belongs to a brand (exact match or subdomain of brand domains)."""
+    owned = {d.lower().strip(".") for d in brand.get("owned_domains", [])}
+    domains = {d.lower().strip(".") for d in brand.get("domains", [])}
+    all_brand_domains = owned | domains
+    
+    if not domain:
+        return False
+    domain_lower = domain.lower().strip(".")
+    # Check exact match
+    if domain_lower in all_brand_domains:
+        return True
+    # Check if it's a subdomain of a brand domain
+    for brand_domain in all_brand_domains:
+        if domain_lower.endswith(f".{brand_domain}"):
+            return True
+    return False
+
+
+def find_link_text_mismatches(html: str, config: Config | None = None) -> list[dict[str, str]]:
     """Find anchors whose visible text claims a domain different from the href."""
     mismatches: list[dict[str, str]] = []
     if not html:
@@ -184,14 +241,26 @@ def find_link_text_mismatches(html: str) -> list[dict[str, str]]:
         text_registered = registered_domain(text_domain)
         href_registered = registered_domain(href_host)
         if text_registered and href_registered and text_registered != href_registered:
-            mismatches.append(
-                {
-                    "text": text,
-                    "text_domain": text_registered,
-                    "href": href,
-                    "href_domain": href_registered,
-                }
-            )
+            # Check if both domains belong to the same brand (brand-owned redirectors)
+            is_brand_redirect = False
+            if config:
+                for brand in config.brands:
+                    brand_name = str(brand.get("name", "")).lower()
+                    text_is_brand = _is_brand_domain(text_registered, brand)
+                    href_is_brand = _is_brand_domain(href_registered, brand)
+                    # Both belong to the same brand
+                    if text_is_brand and href_is_brand:
+                        is_brand_redirect = True
+                        break
+            if not is_brand_redirect:
+                mismatches.append(
+                    {
+                        "text": text,
+                        "text_domain": text_registered,
+                        "href": href,
+                        "href_domain": href_registered,
+                    }
+                )
     return mismatches
 
 
@@ -214,7 +283,7 @@ def analyse_urls(text: str, html: str, sender_domain: str, config: Config) -> di
     extracted = extract_urls(text, html)
     normalized_objects = [normalize_url(url, config) for url in extracted]
     normalized = [item.to_dict() for item in normalized_objects]
-    mismatches = find_link_text_mismatches(html)
+    mismatches = find_link_text_mismatches(html, config)
     sender_registered = registered_domain(sender_domain) if sender_domain else ""
 
     link_domains = [item.registered for item in normalized_objects if item.registered]

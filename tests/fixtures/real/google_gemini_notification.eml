@@ -1,0 +1,35 @@
+Delivered-To: user@example.net
+Received: by 2002:a05:7110:3:20b0:36b:8802:48c7 with SMTP id b3-n2csp2038850geo;
+	Sun, 22 Nov 2026 14:23:26 -0800 (PST)
+X-Received: by 2002:a05:620a:4591:b0:93e:5060:f929 with SMTP id af79cd13be357-949ba9b64d9mr1642710685a.19.1795386206005;
+	Sun, 22 Nov 2026 14:23:26 -0800 (PST)
+ARC-Seal: i=1; a=rsa-sha256; t=1795366205; cv=none; d=google.com; s=arc-20260327;
+ARC-Authentication-Results: i=1; mx.google.com;
+	dkim=pass header.i=@google.com header.s=20260707;
+	spf=pass smtp.mailfrom=scoutcamp.bounces.google.com;
+	dmarc=pass (p=REJECT) header.from=google.com
+Return-Path: <scoutcamp.bounces.google.com>
+Received: from mail-sor-f69.google.com (mail-sor-f69.google.com. [209.85.220.69])
+	by mx.google.com with SMTPS; Sun, 22 Nov 2026 14:23:25 -0800 (PST)
+Received-SPF: pass (google.com: designates 209.85.220.69 as permitted sender) client-ip=209.85.220.69;
+Authentication-Results: mx.google.com;
+	dkim=pass header.i=@google.com header.s=20260707;
+	spf=pass smtp.mailfrom=scoutcamp.bounces.google.com;
+	dmarc=pass (p=REJECT) header.from=google.com
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=20260707;
+Message-ID: <57f65eee731b9e29a1824fd6354b71a66dac5e67@google.com>
+Subject: You're now using Gemini on web
+From: Google Gemini <google-gemini-noreply@google.com>
+To: user@example.net
+Content-Type: multipart/alternative; boundary="00000000000006cf700660e4ed94"
+
+--00000000000006cf700660e4ed94
+Content-Type: text/plain; charset="UTF-8"
+
+Getting started on Gemini web app
+Welcome to Google Gemini...
+
+--00000000000006cf700660e4ed94
+Content-Type: text/html; charset="UTF-8"
+
+<html><body><h2>Getting started on Gemini web app</h2><p>Learn more about what you can do with Gemini on the web.<a href="https://c.gle/abc123" target="_blank">gemini.google.com</a>.</p></body></html>

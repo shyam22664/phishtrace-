@@ -32,6 +32,10 @@ class IOC:
     source: str
     hunt: bool = True
     note: str = ""
+    trusted: bool = False
+    trust_reason: str = ""
+    count: int = 1
+    samples: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the IOC as a JSON-serialisable dictionary."""
@@ -70,6 +74,7 @@ class AnalysisResult:
     findings: list[Finding] = field(default_factory=list)
     score: int = 0
     verdict: str = "legitimate"
+    confidence: str = "medium"
     mitre: list[str] = field(default_factory=list)
     splunk_queries: dict[str, Any] = field(default_factory=dict)
     enrichment: dict[str, Any] = field(default_factory=dict)
