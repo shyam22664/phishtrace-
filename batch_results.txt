@@ -7,10 +7,12 @@ Found 11 .eml file(s)
 ------------------------------------------------------------------------------
 FILE: eml\00_MASTER_authenticated_malicious_pdf.eml
   verdict      : phishing
-  score        : 7
+  score        : 10
   confidence   : medium
   auth         : spf=pass dkim=pass dmarc=pass trust=verified
   findings     :
+    - URL_IP_HOST (+3) [high] URL uses a raw IP host: http://203.0.113.9/login (found inside invoice_2291.pdf)
+    - URL_DOMAIN_DIFFERS_SENDER (+0) [info] at least one link uses a domain different from the sender (informational)
     - ATT_PDF_ACTIVE (+3) [high] PDF with active content: invoice_2291.pdf
     - ATT_PDF_URI (+1) [low] PDF with external links: invoice_2291.pdf
     - ATTACHMENT_TEXT_CREDENTIAL (+3) [high] PDF text asks the reader to log in or scan a code: invoice_2291.pdf
@@ -28,31 +30,37 @@ FILE: eml\01_authenticated_pdf_javascript_only.eml
 
 ------------------------------------------------------------------------------
 FILE: eml\02_authenticated_pdf_link_raw_ip_plain.eml
-  verdict      : legitimate
-  score        : 0
+  verdict      : suspicious
+  score        : 4
   confidence   : medium
   auth         : spf=pass dkim=pass dmarc=pass trust=verified
   findings     :
+    - URL_IP_HOST (+3) [high] URL uses a raw IP host: http://203.0.113.9/login (found inside invoice.pdf)
+    - URL_DOMAIN_DIFFERS_SENDER (+0) [info] at least one link uses a domain different from the sender (informational)
     - ATT_PDF_URI (+1) [low] PDF with external links: invoice.pdf
     - MIT_DMARC_ALIGNED_PASS (-1) [info] DMARC passed and the authenticated domain is aligned with From
 
 ------------------------------------------------------------------------------
 FILE: eml\03_authenticated_pdf_link_raw_ip_compressed.eml
-  verdict      : legitimate
-  score        : 0
+  verdict      : suspicious
+  score        : 4
   confidence   : medium
   auth         : spf=pass dkim=pass dmarc=pass trust=verified
   findings     :
+    - URL_IP_HOST (+3) [high] URL uses a raw IP host: http://203.0.113.9/login (found inside invoice.pdf)
+    - URL_DOMAIN_DIFFERS_SENDER (+0) [info] at least one link uses a domain different from the sender (informational)
     - ATT_PDF_URI (+1) [low] PDF with external links: invoice.pdf
     - MIT_DMARC_ALIGNED_PASS (-1) [info] DMARC passed and the authenticated domain is aligned with From
 
 ------------------------------------------------------------------------------
 FILE: eml\04_authenticated_pdf_link_lookalike_domain.eml
-  verdict      : legitimate
-  score        : 0
+  verdict      : suspicious
+  score        : 4
   confidence   : medium
   auth         : spf=pass dkim=pass dmarc=pass trust=verified
   findings     :
+    - URL_LOOKALIKE_DOMAIN (+3) [high] URL domain imitates a brand: http://examp1ebank-login.example/pay (found inside invoice.pdf)
+    - URL_DOMAIN_DIFFERS_SENDER (+0) [info] at least one link uses a domain different from the sender (informational)
     - ATT_PDF_URI (+1) [low] PDF with external links: invoice.pdf
     - MIT_DMARC_ALIGNED_PASS (-1) [info] DMARC passed and the authenticated domain is aligned with From
 
@@ -75,11 +83,12 @@ FILE: eml\06_CONTROL_clean_invoice_own_domain_link.eml
   findings     :
     - ATT_PDF_URI (+1) [low] PDF with external links: invoice.pdf
     - MIT_DMARC_ALIGNED_PASS (-1) [info] DMARC passed and the authenticated domain is aligned with From
+    - MIT_ALL_LINKS_SENDER_DOMAIN (-1) [info] every extracted link uses the sender's registered domain
 
 ------------------------------------------------------------------------------
 FILE: eml\07_unauthenticated_full_phish.eml
   verdict      : phishing
-  score        : 19
+  score        : 22
   confidence   : medium
   auth         : spf=fail dkim=none dmarc=fail trust=verified
   findings     :
@@ -88,6 +97,8 @@ FILE: eml\07_unauthenticated_full_phish.eml
     - ID_REPLYTO_MISMATCH (+2) [high] Reply-To refunds@freemail.example (freemail.example) differs from From domain examp1ebank-support.example
     - ID_DISPLAY_NAME_SPOOF (+2) [high] display name contains 'examplebank' but sender domain is 'examp1ebank-support.example'
     - ID_LOOKALIKE_DOMAIN (+3) [high] sender domain resembles brand 'examplebank' (character substitution)
+    - URL_IP_HOST (+3) [high] URL uses a raw IP host: http://203.0.113.9/login (found inside notice.pdf)
+    - URL_DOMAIN_DIFFERS_SENDER (+0) [info] at least one link uses a domain different from the sender (informational)
     - BODY_URGENCY (+1) [low] urgency phrase: 'within 24 hours'
     - ATT_PDF_ACTIVE (+3) [high] PDF with active content: notice.pdf
     - ATT_PDF_URI (+1) [low] PDF with external links: notice.pdf
@@ -125,8 +136,8 @@ FILE: eml\10_CONTROL_clean_photo.eml
 
 ==============================================================================
 SUMMARY
-  legitimate  : 5
-  suspicious  : 4
+  legitimate  : 2
+  suspicious  : 7
   phishing    : 2
   error       : 0
   total       : 11

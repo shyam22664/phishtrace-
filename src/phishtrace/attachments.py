@@ -7,7 +7,7 @@ import re
 from pathlib import PurePosixPath
 from typing import Any
 
-from . import archive_scan, html_scan, office_scan, pdf_scan
+from . import archive_scan, executable_scan, html_scan, office_scan, pdf_scan, svg_scan
 from .config import Config
 from .filetype import detect_type
 from .models import AttachmentInfo
@@ -52,6 +52,7 @@ EXPECTED_TYPES: dict[str, set[str]] = {
     ".pptm": {"pptx", "ole2"},
     ".html": {"html"},
     ".htm": {"html"},
+    ".svg": {"svg"},
     ".zip": {"zip"},
     ".rar": {"rar"},
     ".7z": {"7z"},
@@ -227,6 +228,19 @@ def analyse_attachment(raw: RawAttachment, config: Config) -> AttachmentInfo:
                 flags.append("macro_autoexec")
         elif detected == "html":
             details["html"] = html_scan.analyse_html(payload.decode("utf-8", errors="replace"))
+        elif detected == "svg":
+            details["svg"] = svg_scan.analyse_svg(payload.decode("utf-8", errors="replace"))
+            if details["svg"]["active"]:
+                flags.append("svg_active")
+        elif detected == "pe":
+            pe_details = executable_scan.scan_pe(payload)
+            details["pe"] = pe_details
+            if pe_details["embedded_urls"]:
+                flags.append("pe_embedded_url")
+            if pe_details["suspicious_strings"]:
+                flags.append("pe_suspicious")
+            if pe_details["packed"]:
+                flags.append("pe_packed")
     else:
         details["skipped"] = "attachment exceeds the inspection size limit; hashed only"
 
@@ -256,6 +270,12 @@ def extracted_urls(info: AttachmentInfo) -> list[str]:
     if isinstance(html_details, dict):
         for key in ("form_actions", "iframes", "meta_refresh"):
             urls.extend(str(item) for item in html_details.get(key, []))
+    svg_details = info.details.get("svg")
+    if isinstance(svg_details, dict):
+        urls.extend(svg_details.get("uris", []))
+    pe_details = info.details.get("pe")
+    if isinstance(pe_details, dict):
+        urls.extend(pe_details.get("embedded_urls", []))
     return list(
         dict.fromkeys(url for url in urls if url.lower().startswith(("http://", "https://")))
     )

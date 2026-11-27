@@ -233,6 +233,9 @@ def _attachment_collections(
         "archive_uninspectable": [],
         "archive_bomb": [],
         "filename_spoof": [],
+        "svg_active": [],
+        "svg_script": [],
+        "svg_event_handler": [],
     }
     for info in infos:
         name = info.filename
@@ -290,6 +293,15 @@ def _attachment_collections(
                 groups["html_form"].append(name)
             if html.get("obfuscation"):
                 groups["html_obfuscated"].append(name)
+
+        svg = info.details.get("svg")
+        if isinstance(svg, dict):
+            if svg.get("active"):
+                groups["svg_active"].append(name)
+            if svg.get("scripts"):
+                groups["svg_script"].append(name)
+            if svg.get("event_handlers"):
+                groups["svg_event_handler"].append(name)
     return groups
 
 
@@ -424,6 +436,31 @@ def _score_attachments(signals: dict[str, Any], config: Config) -> list[Finding]
                 config,
                 "ATT_HTML_OBFUSCATED_JS",
                 f"HTML uses obfuscated JavaScript: {names(obfuscation_sources)}",
+            )
+        )
+
+    if groups["svg_active"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATT_SVG_ACTIVE",
+                f"SVG attachment contains active content: {names(groups['svg_active'])}",
+            )
+        )
+    if groups["svg_script"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATT_SVG_SCRIPT",
+                f"SVG attachment contains scripts: {names(groups['svg_script'])}",
+            )
+        )
+    if groups["svg_event_handler"]:
+        findings.append(
+            make_finding(
+                config,
+                "ATT_SVG_EVENT_HANDLER",
+                f"SVG attachment uses event handlers: {names(groups['svg_event_handler'])}",
             )
         )
 

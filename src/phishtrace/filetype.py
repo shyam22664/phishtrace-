@@ -46,6 +46,8 @@ def _text_like(data: bytes) -> str:
     sample = data[:2048].lstrip(b"\xef\xbb\xbf").strip().lower()
     if sample.startswith((b"<!doctype html", b"<html", b"<head", b"<body", b"<script")):
         return "html"
+    if b"<svg" in sample[:1024]:
+        return "svg"
     if sample.startswith((b"#!", b"#!/")):
         return "script"
     try:

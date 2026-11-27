@@ -25,7 +25,7 @@ PDF_MARKERS = [
     "SubmitForm",
     "XFA",
 ]
-ACTIVE_MARKERS = {"JavaScript", "JS", "OpenAction", "Launch"}
+ACTIVE_MARKERS = {"JavaScript", "JS", "OpenAction", "Launch", "SubmitForm"}
 
 _RAW_URI_RE = re.compile(rb"/URI\s*\(([^)]{1,2048})\)")
 _HEX_ESCAPE_RE = re.compile(rb"#([0-9A-Fa-f]{2})")
