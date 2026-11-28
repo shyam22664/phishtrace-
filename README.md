@@ -1,4 +1,21 @@
-# PhishTrace
+# <div align="center">🛡️ PhishTrace</div>
+
+<div align="center">
+  <b>Explainable Phishing Email Static Analysis for SOC Analysts</b><br>
+  <i>Python • Splunk • MITRE ATT&CK • Sysmon • Windows Event Logs</i>
+</div>
+
+<div align="center">
+
+[![Python](https://img.shields.io/badge/Language-Python-blue?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Splunk](https://img.shields.io/badge/SIEM-Splunk-blueviolet?style=for-the-badge&logo=splunk&logoColor=white)](https://splunk.com)
+[![MITRE ATT&CK](https://img.shields.io/badge/Framework-MITRE%20ATT%26CK-red?style=for-the-badge)](https://attack.mitre.org)
+[![Sysmon](https://img.shields.io/badge/Tool-Sysmon-green?style=for-the-badge)](https://learn.microsoft.com/en-us/sysinternals/sysmon)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+</div>
+
+---
 
 PhishTrace is a Python command-line tool for explainable static analysis of
 suspicious `.eml` files. It produces an analyst-ready report with a transparent
